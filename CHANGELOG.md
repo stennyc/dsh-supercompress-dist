@@ -2,6 +2,19 @@
 
 ## 0.2.6-dshgo — 2026-11-28 (the dsh-go app-native variant; published on the releases branch)
 
+**Revision 2026-11-29 (owner post-incident):** the shipped
+`docs/P5_PHONE_AGENT_BRIEF.md` was missing the DECISIVE step — the engine
+is not a self-contained dist (its `engine.js` bare-imports the 4
+`@deepseek-ai/*` host packages that live only in the host tree, so a
+profile-tree install misses them at startup → `ERR_MODULE_NOT_FOUND` →
+the host crash). The brief v2 now mandates the reversible reverse-symlink
+bridge (`<profile>/node_modules/@deepseek-ai` → the host tree) + the
+4-package resolution verify gate (any MISS = stop) BEFORE touching the
+profile, plus the offline `--dump-config` check, the no-re-fire restart
+caveat, the scd-PPid process-tree check, and the bridge-removal rollback.
+The tarball was republished (sha256 `2c8f0b39…`, the SHA256SUMS row
+updated; the other 8 tarballs are untouched).
+
 The **dshgo variant** converts the rc1host phone build into the **dsh-go
 app's native plugin format** (per the dsh-go plugin-dev reference: the
 `package.json` `dshGo` manifest + the standalone native-half module + the
