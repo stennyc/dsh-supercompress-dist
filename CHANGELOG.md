@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.2.6-dshgo — 2026-11-28 (the dsh-go app-native variant; built in the dev tree)
+
+The **dshgo variant** converts the rc1host phone build into the **dsh-go
+app's native plugin format** (per the dsh-go plugin-dev reference: the
+`package.json` `dshGo` manifest + the standalone native-half module + the
+tool cards, with the web client island as the fallback carrier):
+
+- **Native panel `sc` (压缩状态)**: this chat's compact count + token
+  totals + today's tokens, a primary「立即压缩」button (the effect
+  whitelist's `command` effect runs the host's `/compact` in the current
+  conversation — with the P5 takeover it is the 0-LLM ledger path) and a
+  copy-summary button. Placements: 对话详情「插件」页签 / 聊天页弹层 /
+  全部功能.
+- **Native composer strip `status`**: `压缩 N · <tokens>` one short line
+  above the input.
+- **Static capsules**:「立即压缩」(composer) +「压缩本会话」(session
+  信息行) — manifest static effects, the App runs them without an engine
+  round-trip.
+- **Tool cards**: `sc_drill` / `sc_digest` results draw native cards
+  (the row keyValue + the short body + the route-d hint) on every host
+  (the card rides the conversation log) via `output.presentationMeta`
+  `"dsh-go/view"`.
+- **Data source**: the host's own session events only (`assistant/message`
+  usage + `compaction/start`) — no daemon coupling, no new file artifact
+  on the phone (the in-memory "today" ledger resets on an engine restart,
+  by design).
+- The native half is a **standalone Cordis module** (`dshgo-native.js`,
+  its own patch row → subpath export `./dshgo-native`, the P5 engine-row
+  pattern) — the closed dist's `bundle.js` stays byte-identical apart
+  from the 3-line tool-card patch recorded in the package's
+  `release-dshgo.json`. Without the dsh-go bridge the module is inert.
+- P5 engine takeover remains the phone agent's profile-layer step
+  (`docs/P5_PHONE_AGENT_BRIEF.md`, shipped in the package).
+
+Built in the dev tree: `node scripts/build-dshgo.mjs` (the rc1host
+tarball + the `shell/dshgo-overlay` package + the native modules + the
+anchor-asserted card patch → `dshgo-out/dsh-supercompress-0.2.6-dshgo/`
++ the linux-arm64 tarball). Verification: the shell suite 276/276;
+`check.mjs` exit 0 on the built package (manifest + the six panel
+placements × locales render); `check.mjs --load` loads the patched
+`bundle.js` (sc_drill / sc_digest registered).
+
+**Provenance gap found (pre-existing, the base rc1host tarball)**: its
+`release.json` records the commit-pinned daemon sha (`e64c4ffa…`) but the
+tarball's `bin/scd` is the dist repo's current `releases/scd-linux-arm64`
+(`c76d0225…`, the render-ladder demote-wash hardening build) — the dist
+packer re-materializes `bin/scd` at pack time without refreshing the
+`binaries` map. Recorded in every dshgo package's `release-dshgo.json`.
+
 ## 0.2.6 — 2026-11-28
 
 **The variant branch** (owner 2026-11-28: "你需要分支，手机端和本地宿主版本不一样，

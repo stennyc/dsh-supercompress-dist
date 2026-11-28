@@ -50,6 +50,33 @@ generation < 5 ⇒ `rc1host`, else `full`); pass the variant explicitly to
 override (the phone proot where `dsh` is not on PATH: pass `rc1host`).
 
 
+## The dshgo variant (the dsh-go app-native format, 0.2.6-dshgo)
+
+The phone build can also ship in the **dsh-go app's native plugin format**
+(the app's own Flutter surfaces, instead of the web GUI's settings card
+alone): the `package.json` `dshGo` manifest + a standalone native-half
+module (a panel「压缩状态」with this-chat compact counts / tokens and a
+「立即压缩」button that runs the host's `/compact`, a composer status
+strip, the two static compact capsules) + native **tool cards** for
+`sc_drill` / `sc_digest` (every host — the card rides the conversation
+log), with the web client island kept as the fallback carrier. Data comes
+from the host's own session events only (no daemon coupling, no new file
+artifact on the phone; the in-memory "today" resets on an engine restart,
+by design). The closed `bundle.js` stays byte-identical apart from the
+3-line tool-card patch recorded in the package's `release-dshgo.json`;
+without the dsh-go bridge the native module is inert.
+
+Built in the dev tree (not on the releases branch yet):
+`node scripts/build-dshgo.mjs` in the `dsh-supercompress` repo →
+`dshgo-out/dsh-supercompress-0.2.6-dshgo/` + the
+`-dshgo-linux-arm64` tarball. Install on the phone like any dsh-go
+plugin: `dsh plugin --profile <your-app-profile> add <the-directory>`;
+the P5 engine takeover remains the profile-layer step
+(`docs/P5_PHONE_AGENT_BRIEF.md`, shipped in the package). See
+[CHANGELOG.md](CHANGELOG.md) (the `0.2.6-dshgo` entry) for the full
+notes + the base tarball's pre-existing daemon-sha provenance gap it
+records.
+
 ## Install
 
 One-liner (the installer lives on the dist repo's main branch; it fetches
