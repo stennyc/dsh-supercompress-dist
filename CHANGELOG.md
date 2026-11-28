@@ -15,6 +15,25 @@ caveat, the scd-PPid process-tree check, and the bridge-removal rollback.
 The tarball was republished (sha256 `2c8f0b39…`, the SHA256SUMS row
 updated; the other 8 tarballs are untouched).
 
+**Revision 3, 2026-11-29 (owner: the 压缩 trigger moves off the
+composer capsules into the 用量 modal):** the two static capsules
+(「立即压缩」composer row + 「压缩本会话」session 信息行) are REMOVED;
+the trigger is one copy-style text row「压缩本对话」in the host's usage
+sheet (the 用量 modal, tap the context ring), under the usage sections,
+tapping it runs the host's `/compact` in this conversation (the same
+static `command` effect — no engine round-trip; with the P5 takeover it
+is the 0-LLM ledger path). This needed a new native surface, so the
+dsh-go app gained the `usage.actions` contributes surface end-to-end
+(the app's usage-sheet row renderer + the 设置 surface switch「用量操作」,
+the bridge's surface registry/limits/label cap 24, the plugin-kit
+schema + the `NEWER_SURFACES` degradation list, and `DshGoSurfaces.all`
+so the app advertises it in its caps). Older apps that don't draw the
+surface simply ignore the key — the panel's「立即压缩」button and the
+status strip are unchanged. The tarball was republished (sha256
+`91486dea…`, the SHA256SUMS rows updated — including a dshgo row added
+to `.staging/SHA256SUMS` and the stray `.staging/SHA256SUMS.dshgo-new`
+scratch file removed; the other 8 tarballs are untouched).
+
 The **dshgo variant** converts the rc1host phone build into the **dsh-go
 app's native plugin format** (per the dsh-go plugin-dev reference: the
 `package.json` `dshGo` manifest + the standalone native-half module + the
@@ -28,9 +47,11 @@ tool cards, with the web client island as the fallback carrier):
   全部功能.
 - **Native composer strip `status`**: `压缩 N · <tokens>` one short line
   above the input.
-- **Static capsules**:「立即压缩」(composer) +「压缩本会话」(session
-  信息行) — manifest static effects, the App runs them without an engine
-  round-trip.
+- **Usage-sheet row** (rev 3):「压缩本对话」— one copy-style text row in
+  the host's 用量 modal (the `usage.actions` surface; tap runs the
+  host's `/compact` in this conversation, a static effect, no engine
+  round-trip). The rev-1 static capsules「立即压缩」/「压缩本会话」were
+  removed by the owner's request (rev 3).
 - **Tool cards**: `sc_drill` / `sc_digest` results draw native cards
   (the row keyValue + the short body + the route-d hint) on every host
   (the card rides the conversation log) via `output.presentationMeta`
