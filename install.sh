@@ -9,6 +9,8 @@
 #   install.sh 0.2.0 that exact version, auto-detected variant
 #   install.sh 0.2.0 rc1host   force the RC1HOST variant (the rc.1 phone host)
 #   install.sh 0.2.0 full      force the FULL variant (the rc.5+ host)
+#   install.sh 0.2.6 dshgo    the DSHGO variant (the dsh-go APP-native phone
+#   format: native panel / strip / tool cards; phone-only, linux-arm64 PRoot)
 #
 # VARIANT (host generation): the 0.2.0+ dist ships two host-generation builds
 # (the dsh-tools export + the llm/tokenMeter DI tokens differ between the rc.1
@@ -30,7 +32,7 @@ if [ -z "$VER" ]; then
   # the newest version line on the branch (any target / any variant's row;
   # every version ships all four targets x both variants).
   VER=$(curl -fsSL "$BASE/SHA256SUMS" \
-    | sed -n 's/.* dsh-supercompress-\([0-9][0-9.]*\)-\(full\|rc1host\)-\(linux-x64\|linux-arm64\|darwin-x64\|darwin-arm64\)\.tar\.gz$/\1/p' \
+    | sed -n 's/.* dsh-supercompress-\([0-9][0-9.]*\)-\(full\|rc1host\|dshgo\)-\(linux-x64\|linux-arm64\|darwin-x64\|darwin-arm64\)\.tar\.gz$/\1/p' \
     | sort -u | tail -1)
 fi
 [ -n "$VER" ] || { echo "no version found on the releases branch" >&2; exit 1; }
@@ -50,8 +52,8 @@ if [ -z "$VARIANT" ]; then
     echo "      on the rc.1 phone host (where `dsh` is not on PATH) run: $0 $VER rc1host"
   fi
 fi
-[ "$VARIANT" = "full" ] || [ "$VARIANT" = "rc1host" ] \
-  || { echo "variant must be 'full' or 'rc1host' (got: $VARIANT)" >&2; exit 1; }
+[ "$VARIANT" = "full" ] || [ "$VARIANT" = "rc1host" ] || [ "$VARIANT" = "dshgo" ] \
+  || { echo "variant must be 'full', 'rc1host' or 'dshgo' (got: $VARIANT)" >&2; exit 1; }
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
@@ -62,6 +64,18 @@ case "$OS-$ARCH" in
   darwin-arm64) TARGET="darwin-arm64" ;;
   *) echo "unsupported platform: $OS-$ARCH (the releases branch ships: linux-x64, linux-arm64, darwin-x64, darwin-arm64; Windows is not supported — the daemon uses syscall.Flock, Unix-only)" >&2; exit 1 ;;
 esac
+
+# the DSHGO variant is PHONE-ONLY: its native surfaces ride the dsh-go app's
+# bridge (the phone's LOCAL engine), and its daemon binary is the linux-arm64
+# PRoot build. A darwin / SSH host has no bridge (the native module degrades
+# to inert) and could not run the arm64 daemon — use rc1host (data-plane) or
+# full instead.
+if [ "$VARIANT" = "dshgo" ] && [ "$TARGET" != "linux-arm64" ]; then
+  echo "the DSHGO variant is phone-only (the dsh-go app's native surfaces need the" >&2
+  echo "phone's local engine + the arm64 PRoot daemon binary)." >&2
+  echo "on this host ($TARGET) use the RC1HOST variant (the data-plane build): $0 $VER rc1host" >&2
+  exit 1
+fi
 
 F="dsh-supercompress-$VER-$VARIANT-$TARGET.tar.gz"
 echo "installing $F (variant: $VARIANT)"
@@ -92,4 +106,15 @@ if [ "$VARIANT" = "rc1host" ]; then
   echo "variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter"
   echo "faces run their deterministic floor here — on rc.1 the core window compaction is data-plane"
   echo "only (ledger/recall/drill). For the full feature set, use the FULL variant on an rc.5+ host."
+fi
+if [ "$VARIANT" = "dshgo" ]; then
+  echo ""
+  echo "variant note: this is the DSHGO build (the dsh-go APP-native phone format). Two rows mount:"
+  echo "  - dsh-supercompress        (the data plane + the curated phone config, same as rc1host)"
+  echo "  - dsh-supercompress-native (the native half: the 压缩状态 panel, the composer strip,"
+  echo "    the 立即压缩 / 压缩本会话 capsules, the sc_drill / sc_digest tool cards)"
+  echo "the native surfaces appear in the app only where the dsh-go bridge runs (the phone's local"
+  echo "engine); elsewhere they degrade out (the web island + the 在网页版打开 fallback remain)."
+  echo "optional P5 engine takeover (the 0-LLM compact-ledger): follow docs/P5_PHONE_AGENT_BRIEF.md"
+  echo "in the package (the phone agent writes the profile-layer group re-declaration per phone)."
 fi
