@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.6-dshgo — 2026-11-28 (the dsh-go app-native variant; built in the dev tree)
+## 0.2.6-dshgo — 2026-11-28 (the dsh-go app-native variant; published on the releases branch)
 
 The **dshgo variant** converts the rc1host phone build into the **dsh-go
 app's native plugin format** (per the dsh-go plugin-dev reference: the
@@ -34,10 +34,13 @@ tool cards, with the web client island as the fallback carrier):
 - P5 engine takeover remains the phone agent's profile-layer step
   (`docs/P5_PHONE_AGENT_BRIEF.md`, shipped in the package).
 
-Built in the dev tree: `node scripts/build-dshgo.mjs` (the rc1host
-tarball + the `shell/dshgo-overlay` package + the native modules + the
-anchor-asserted card patch → `dshgo-out/dsh-supercompress-0.2.6-dshgo/`
-+ the linux-arm64 tarball). Verification: the shell suite 276/276;
+Built by the packager `build-0.2.6-dshgo.sh` (the dev tree's
+`scripts/build-dshgo.mjs`: the rc1host tarball + the `shell/dshgo-overlay`
+package + the native modules + the anchor-asserted card patch →
+`dsh-supercompress-0.2.6-dshgo-linux-arm64.tar.gz`, staged in `.staging`
++ PUBLISHED on the releases branch). Install: `install.sh 0.2.6 dshgo`
+on the phone (the phone-only guard is enforced by the installer).
+Verification: the shell suite 276/276;
 `check.mjs` exit 0 on the built package (manifest + the six panel
 placements × locales render); `check.mjs --load` loads the patched
 `bundle.js` (sc_drill / sc_digest registered).

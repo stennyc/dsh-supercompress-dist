@@ -66,12 +66,14 @@ by design). The closed `bundle.js` stays byte-identical apart from the
 3-line tool-card patch recorded in the package's `release-dshgo.json`;
 without the dsh-go bridge the native module is inert.
 
-Built in the dev tree (not on the releases branch yet):
-`node scripts/build-dshgo.mjs` in the `dsh-supercompress` repo →
-`dshgo-out/dsh-supercompress-0.2.6-dshgo/` + the
-`-dshgo-linux-arm64` tarball. Install on the phone like any dsh-go
-plugin: `dsh plugin --profile <your-app-profile> add <the-directory>`;
-the P5 engine takeover remains the profile-layer step
+Built by the packager `build-0.2.6-dshgo.sh` (the dev tree's reproducible
+`scripts/build-dshgo.mjs`: the rc1host tarball + the dshgo overlay + the
+3-line card patch) and PUBLISHED on the releases branch: on the phone
+(linux-arm64 PRoot) run `install.sh 0.2.6 dshgo`, then
+`dsh plugin --profile <your-app-profile> add dsh-supercompress-0.2.6`
+(the variant is phone-only — the installer enforces the guard; on an
+SSH/darwin host use `rc1host` instead).
+The P5 engine takeover remains the profile-layer step
 (`docs/P5_PHONE_AGENT_BRIEF.md`, shipped in the package). See
 [CHANGELOG.md](CHANGELOG.md) (the `0.2.6-dshgo` entry) for the full
 notes + the base tarball's pre-existing daemon-sha provenance gap it
