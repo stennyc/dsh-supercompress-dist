@@ -1,0 +1,67 @@
+{
+  "name": "@stennyc/dsh-supercompress",
+  "version": "0.2.1",
+  "private": true,
+  "description": "DSH Cordis context-engine plugin: reversible session-context compression plus on-demand BM25 recall (Go data-plane daemon + thin TypeScript shell, supercompress port). Closed-source distribution build: ships compiled per-platform `scd` daemon binaries + the built JS runtime. No source.",
+  "icon": "./icon.svg",
+  "type": "module",
+  "main": "bundle.js",
+  "exports": {
+    ".": "./bundle.js",
+    "./engine": "./engine.js",
+    "./client": "./client/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "bundle.js",
+    "llm-guard.js",
+    "cache-keeper.js",
+    "engine.js",
+    "engine-core.js",
+    "engine-bare.js",
+    "engine-region.js",
+    "host-base.js",
+    "host-session.js",
+    "ipc.js",
+    "compaction.js",
+    "tagger.js",
+    "llm-one-shot.js",
+    "summarize-ledger.js",
+    "rerank.js",
+    "client/client.js",
+    "tiering.js",
+    "turn-persist.js",
+    "predigest.js",
+    "handoff-gen.js",
+    "page-llm.js",
+    "preclean.js",
+    "cordis.patch.yml",
+    "bin/scd",
+    "pick-daemon.js",
+    "release.json",
+    "icon.svg",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "scripts": {
+    "pick-daemon": "node pick-daemon.js"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.1"
+  }
+}

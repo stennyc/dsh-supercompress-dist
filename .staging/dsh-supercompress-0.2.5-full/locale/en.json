@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Supercompress",
+    "description": "Compresses over-budget conversation context into a reversible, durable store and re-injects only what the current turn needs. A Go data-plane daemon plus a thin TypeScript shell distills low-value turns, evicts safely with write-before-compress so originals stay retrievable, and recalls relevant context on demand via BM25. A zero-LLM resident path that fails open throughout.",
+    "detail": "docs/DETAIL.md"
+  }
+}

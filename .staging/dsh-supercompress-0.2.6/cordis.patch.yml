@@ -1,0 +1,22 @@
+# dsh-supercompress 0.2.6 RC1HOST (the phone-generation variant).
+#
+# THE BRANCH (owner 2026-11-28): the phone host (rc.1, dsh-go) renders its
+# settings card as a GENERATED form from the Config schema, so this variant
+# ships the curated PC settings as a NON-EMPTY config. The local host (rc.5,
+# web) uses a HAND-DRAWN card + its card-save layer, so the FULL variant ships
+# the EMPTY config (the base) and is untouched. Only the main-row values that
+# differ from the neutral schema defaults are set here.
+- insert:
+    - id: dsh-supercompress
+      name: '@stennyc/dsh-supercompress'
+      config:
+        # the ledger-backed 0-LLM summarizer + the form-ladder render + the
+        # live-ledger face are the default compaction path on the phone:
+        useLedgerSummarizer: true
+        renderLadder: true
+        enableLedger: true
+        # the 40% pre-digest band is OFF (long pastes wait for the 50-90%):
+        enableBand40: false
+        # the prefix-cache keepalive (an inert no-op while ckProviders is
+        # empty; activates per provider once a deployment sets ckProviders):
+        cacheKeeper: true

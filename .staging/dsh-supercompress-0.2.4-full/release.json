@@ -1,0 +1,49 @@
+{
+  "version": "0.2.4",
+  "built_at": "2026-11-27T06:00:03Z",
+  "source": {
+    "repo": "dsh-supercompress dev tree (closed)",
+    "commit": "633a234 (0.2.4 shell: per-face gate-only inject + ctx.get) on the 0.2.2/0.2.3 55-band-clean base (dev 67e28ad + 61424a4, Go 6b0a045)",
+    "dirty": true,
+    "dirty_files": [
+      "docs/RENDER_FIX_PROPOSAL.md",
+      "go/render_ladder.go",
+      "go/render_ladder_test.go"
+    ],
+    "note": "0.2.4 = the PER-FACE GRACEFUL LLM/meter access (owner 2026-11-27). The earlier 'rc.1 has no llm/tokenMeter DI tokens' claim was UNVERIFIED / wrong (the rc.1 host ships dsh-llm + dsh-token-meter). 0.2.3 opened the static inject face to the full triple, which is an ALL-OR-NOTHING activation gate: a profile that fails to resolve any token leaves the WHOLE plugin (including the tools / route-d face) inactive. 0.2.4 fixes that: the static inject is the ACTIVATION GATE ONLY ([\"tools\"] bundle / [\"sessions\"] engine -- always present), so the data-plane / tools face is never taken down by a missing optional token; the LLM + meter faces are resolved PER-FACE at the call site via the DI container lookup ctx.get(\"llm\") / ctx.get(\"tokenMeter\") (the host-registered service, independent of the static inject -- the same pattern dsh-token-meter itself uses), with a property-read fallback for test fakes + statically-injected hosts. Both floor deterministically to undefined when a token is genuinely absent. One shell now serves every host generation. The 55-band / llm55 legacy is the 0.2.2 cleaned-up base; route-d (marker pre40) remains the LLM-digest floor. This variant targets the rc.5+ host (the rc.1 host uses the RC1HOST variant)."
+  },
+  "build": {
+    "go": "go1.22.5",
+    "flags": "CGO_ENABLED=0 -trimpath -ldflags \"-s -w\" (stripped static binaries)",
+    "binary": "./daemon"
+  },
+  "targets": [
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-amd64",
+    "darwin-arm64"
+  ],
+  "unsupported": {
+    "windows": "the Go daemon uses syscall.Flock / LOCK_EX / LOCK_UN (Unix-only file locking, compact_ledger.go); a Windows build requires porting the locking layer"
+  },
+  "binaries": {
+    "releases/scd-linux-amd64": "sha256:afb740ca4e70788df345455f3f63d2115740d6b34b705c95b8e83766e4983c8f",
+    "releases/scd-linux-arm64": "sha256:e64c4ffa436b6193f66e8518c42b329fb78845da9f58de90347200b4acea0b19",
+    "releases/scd-darwin-amd64": "sha256:2eb93b0e5f8276792d6ddffffb74e04140fb186db270f596ef9e6560013dc2ec",
+    "releases/scd-darwin-arm64": "sha256:2c5b65285f887c42a275e98f6ea8ddd9e4faab8ecdb06b79d085a8d7b32607be"
+  },
+  "dist_only_modifications": [
+    "bundle.js: the schemastery config-schema import fallback no longer hardcodes the build machine's nvm absolute path; it probes the running node's global install prefix (process.execPath -> <prefix>/lib/node_modules/@deepseek-ai[/dsh]/node_modules/@deepseek-ai/schemastery/lib/index.mjs). Any miss keeps the documented z=undefined fallback (config validation skipped, apply() ad-hoc defaults). Verified: the probe resolves schemastery under a plain-node run on the build machine.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner-deployment config overrides (e.g. renderLadder: true, the personal pool tuning) as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults; the owner's personal row stays in the private dev tree only.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.1 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.2 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.3 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.4 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults."
+  ],
+  "variant": "full",
+  "engines_dsh": ">=0.2.2-rc.5"
+}

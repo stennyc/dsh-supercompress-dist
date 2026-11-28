@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "起居郎",
+    "description": "起居郎——由常驻 Go 守护驱动的会话上下文压缩省署（记 / 压 / 取 / 溯）：记 = 逐 turn 落账（write-before-compress 先行落盘，原文始终可取回）；压 = 超预算行逐级压缩（L3→L0 渲染阶梯，只在当前轮回填真正需要的部分）；取 = BM25 按需召回相关上下文；溯 = sc_drill 点取钻回原文全文。Go 数据面守护进程加轻量 TypeScript 壳，常驻路径零 LLM，全程 fail-open。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

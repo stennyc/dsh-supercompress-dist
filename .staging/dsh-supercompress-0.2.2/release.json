@@ -1,0 +1,46 @@
+{
+  "version": "0.2.2",
+  "built_at": "2026-11-27T06:00:03Z",
+  "source": {
+    "repo": "dsh-supercompress dev tree (closed)",
+    "commit": "6b0a045 (Go 55% band removed) + shell closure 67e28ad",
+    "dirty": true,
+    "dirty_files": [
+      "docs/RENDER_FIX_PROPOSAL.md",
+      "go/render_ladder.go",
+      "go/render_ladder_test.go"
+    ],
+    "note": "0.2.2 RC1HOST = the retired 55-band / llm55 legacy cleaned up, folded for the rc.1 host generation (the dsh-Go phone host). The Go daemon binary is REBUILT with the 55% band removed (the 4 stripped scd binaries carry it). bundle.js namespace-imports dsh-tools and feature-detects ToolContextUnavailableError (absent from rc.1). isLegacyInject=true: the bundle declares inject=['tools'] and the engine inject=['sessions']; the LLM + tokenMeter faces floor deterministically (rc.1 has no llm / tokenMeter DI tokens). On rc.1 the data-plane faces run (the compact-ledger P0/model write, the BM25 recall, the sc_drill point-fetch); when a host LLM is unavailable an evicted P1/P2 row's digest is the compact-time head80 placeholder and the model back-fills it via the sc_digest tool \u2014 the data plane stamps digest_ref='pre40' (the unified 40% pre-digest face's marker), so the LLM digest quality is model-issued and universal across host generations. For the FULL feature set use the FULL variant on rc.5+."
+  },
+  "build": {
+    "go": "go1.22.5",
+    "flags": "CGO_ENABLED=0 -trimpath -ldflags \"-s -w\" (stripped static binaries)",
+    "binary": "./daemon"
+  },
+  "targets": [
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-amd64",
+    "darwin-arm64"
+  ],
+  "unsupported": {
+    "windows": "the Go daemon uses syscall.Flock / LOCK_EX / LOCK_UN (Unix-only file locking, compact_ledger.go); a Windows build requires porting the locking layer"
+  },
+  "binaries": {
+    "releases/scd-linux-amd64": "sha256:afb740ca4e70788df345455f3f63d2115740d6b34b705c95b8e83766e4983c8f",
+    "releases/scd-linux-arm64": "sha256:e64c4ffa436b6193f66e8518c42b329fb78845da9f58de90347200b4acea0b19",
+    "releases/scd-darwin-amd64": "sha256:2eb93b0e5f8276792d6ddffffb74e04140fb186db270f596ef9e6560013dc2ec",
+    "releases/scd-darwin-arm64": "sha256:2c5b65285f887c42a275e98f6ea8ddd9e4faab8ecdb06b79d085a8d7b32607be"
+  },
+  "dist_only_modifications": [
+    "bundle.js: the schemastery config-schema import fallback no longer hardcodes the build machine's nvm absolute path; it probes the running node's global install prefix (process.execPath -> <prefix>/lib/node_modules/@deepseek-ai[/dsh]/node_modules/@deepseek-ai/schemastery/lib/index.mjs). Any miss keeps the documented z=undefined fallback (config validation skipped, apply() ad-hoc defaults). Verified: the probe resolves schemastery under a plain-node run on the build machine.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner-deployment config overrides (e.g. renderLadder: true, the personal pool tuning) as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults; the owner's personal row stays in the private dev tree only.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.1 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults.",
+    "bundle.js: the schemastery config-schema import fallback probes the running node's global install prefix (process.execPath) instead of hardcoding the build machine's nvm path \u2014 re-applied for 0.2.2 from the 0.1.0 dist patch.",
+    "cordis.patch.yml: the shipped mount row restates the dev tree's owner config overrides as an EMPTY config ({}) \u2014 a fresh install starts from the bundle's schemastery schema defaults."
+  ],
+  "variant": "rc1host",
+  "engines_dsh": ">=0.2.2-rc.1",
+  "generation_note": "The rc.1 host generation lacks the `llm` and `tokenMeter` DI tokens, so this RC1HOST variant runs the data-plane faces (the compact-ledger P0/model write, the BM25 recall, the sc_drill point-fetch) and floors the LLM / meter faces. For the FULL feature set (window compaction + LLM digest/tiering), use the FULL variant on an rc.5+ host."
+}
