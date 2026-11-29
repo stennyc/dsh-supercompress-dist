@@ -173,8 +173,11 @@ cat > "$R/cordis.patch.yml" <<'YML'
         enableLedger: true
         # the 40% pre-digest band is OFF (long pastes wait for the 50-90%):
         enableBand40: false
-        # the prefix-cache keepalive (an inert no-op while ckProviders is
-        # empty; activates per provider once a deployment sets ckProviders):
+        # the prefix-cache keepalive: ckProviders ships EMPTY in the variant
+        # (owner 2026-11-29) — an empty scope AUTO-DERIVES the host's
+        # configured provider routes (the llm face's listProviders(),
+        # observed-traffic fallback), arming the keepalive per deployment
+        # with NO shipped provider name; an explicit list narrows:
         cacheKeeper: true
 YML
 echo "RC1HOST cordis.patch.yml: the aligned (non-empty) config -- the branch"
