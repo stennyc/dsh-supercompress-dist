@@ -15,6 +15,24 @@ caveat, the scd-PPid process-tree check, and the bridge-removal rollback.
 The tarball was republished (sha256 `2c8f0b39…`, the SHA256SUMS row
 updated; the other 8 tarballs are untouched).
 
+**Revision 5, 2026-11-29 (the double-strip cleanup the rev-4 report
+flagged):** the main dshgo package now ships **no `dshGo` manifest and no
+native subpath row** — the rev-3/4 main package's manifest (panel `sc`,
+strip `status`, the `usage.actions` row) could never render on the phone
+(the subpath row never associates, rev 4's root cause) yet its
+`tappable` strip kept rotating next to the bare package's live one.
+The native faces belong to the bare package alone now. The tarball was
+re-published (sha256 `903f0509…`): `package.json` loses the `dshGo`
+block + the `./dshgo-native` subpath export + the `dshgo-native.js`
+file (the `dshgo-view.js` module stays — the card module imports its
+`words` set); `cordis.patch.yml` keeps only the curated main row (the
+`dsh-supercompress-native` row dropped); the closed `bundle.js` is
+**byte-identical to rev 4's** (same base + the same recorded 3-line
+tool-card patch, `49582cc1…` — verified by the patch record). The
+`usage.actions` trigger now exists ONLY in the bare package. The
+releases-branch row was updated in place; the bare native package
+(`9473b1d6…`) and every other tarball are untouched.
+
 **Revision 4, 2026-11-29 (owner: the upstream panel fix — the native half
 moves to a standalone BARE-NAME package):** the dsh-go bridge's
 `NativeCore.locate` associates a module's live panel/strip handlers with
