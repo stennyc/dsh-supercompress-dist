@@ -15,6 +15,37 @@ caveat, the scd-PPid process-tree check, and the bridge-removal rollback.
 The tarball was republished (sha256 `2c8f0b39…`, the SHA256SUMS row
 updated; the other 8 tarballs are untouched).
 
+**Revision 4, 2026-11-29 (owner: the upstream panel fix — the native half
+moves to a standalone BARE-NAME package):** the dsh-go bridge's
+`NativeCore.locate` associates a module's live panel/strip handlers with
+its loader entry's BARE package name — the `limits.js` `PKG` regex
+(`^(@scope/)?single-segment$`) rejects multi-segment entry names, so the
+official dshgo package's subpath rows
+(`@stennyc/dsh-supercompress/dshgo-native`) could never associate: the
+manifest's panels silently vanished on the phone ("a panel with nothing
+left would vanish", manifest.js). The P5 engine subpath row is a
+different path (a Cordis class plugin, not bridge-discovered) and stays
+as is. The fix ships a new platform-independent artifact:
+
+- **`dsh-supercompress-dshgo-native-0.1.0.tar.gz`** (releases branch,
+  sha256 `9473b1d6…`, the SHA256SUMS rows added) = the standalone npm
+  package `@stennyc/dsh-supercompress-dshgo` (bare name → the bridge
+  discovers it): its own `dshGo` manifest + `lib/index.js` entry
+  (zero deps, node builtins) registering **panel `sc`** (the existing
+  per-chat + today stats, 立即压缩 + 复制统计), **panel `ctx`** (NEW:
+  the context window water level `surfaceTokens/contextWindow` live from
+  the host's `session_projcache` + the P5 auto-compact trigger line
+  (`min(0.95·window, window−65536−32768)`, the phone preset-ptc
+  values) + this chat's compact count + token breakdown + the scd
+  daemon status (`/proc` scan) + a 立即压缩 primary button + 刷新),
+  **strip `status`**, and the **`usage.actions` row** (rev 3, kept for
+  newer apps). Install alongside the main package:
+  `dsh plugin --profile <phone-profile> add <extracted-dir>`; the closed
+  main dist tarballs are untouched (their subpath rows stay inert).
+  Verified: the official kit `check.mjs --load` on the tarball — every
+  placement × locale 能显示, no issue lines (the owner's §5 gate).
+  The full dev shell suite is 289/289.
+
 **Revision 3, 2026-11-29 (owner: the 压缩 trigger moves off the
 composer capsules into the 用量 modal):** the two static capsules
 (「立即压缩」composer row + 「压缩本会话」session 信息行) are REMOVED;
@@ -72,8 +103,13 @@ Built by the packager `build-0.2.6-dshgo.sh` (the dev tree's
 `scripts/build-dshgo.mjs`: the rc1host tarball + the `shell/dshgo-overlay`
 package + the native modules + the anchor-asserted card patch →
 `dsh-supercompress-0.2.6-dshgo-linux-arm64.tar.gz`, staged in `.staging`
-+ PUBLISHED on the releases branch). Install: `install.sh 0.2.6 dshgo`
-on the phone (the phone-only guard is enforced by the installer).
++ PUBLISHED on the releases branch). The rev-4 bare native package is
+built by `scripts/build-dshgo-native.mjs` →
+`dsh-supercompress-dshgo-native-0.1.0.tar.gz` (platform-independent: no
+daemon inside). Install: `install.sh 0.2.6 dshgo`
+on the phone (the phone-only guard is enforced by the installer), then
+`dsh plugin --profile <phone-profile> add <the extracted bare package>`
+for the rev-4 native half.
 Verification: the shell suite 276/276;
 `check.mjs` exit 0 on the built package (manifest + the six panel
 placements × locales render); `check.mjs --load` loads the patched
