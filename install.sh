@@ -109,12 +109,37 @@ if [ "$VARIANT" = "rc1host" ]; then
 fi
 if [ "$VARIANT" = "dshgo" ]; then
   echo ""
-  echo "variant note: this is the DSHGO build (the dsh-go APP-native phone format). Two rows mount:"
-  echo "  - dsh-supercompress        (the data plane + the curated phone config, same as rc1host)"
-  echo "  - dsh-supercompress-native (the native half: the 压缩状态 panel, the composer strip,"
-  echo "    the 立即压缩 / 压缩本会话 capsules, the sc_drill / sc_digest tool cards)"
+  echo "variant note: this is the DSHGO build (the dsh-go APP-native phone format). It ships as"
+  echo "TWO tarballs, because the dsh-go bridge only discovers BARE entry names — the engine (this"
+  echo "package: the data plane + the P5 engine row + the sc_drill / sc_digest tool cards) and the"
+  echo "native UI half (the 压缩状态 / 上下文 panels + the composer strip + the 立即压缩 row)"
+  echo "are the standalone bare-name package @stennyc/dsh-supercompress-dshgo. Install both below so"
+  echo "the phone's 起居郎 = engine + panel in one go."
+  # the panel half: a separate, platform-independent tarball on the releases branch.
+  NARF="dsh-supercompress-dshgo-native-0.1.0.tar.gz"
+  NDIR="dsh-supercompress-dshgo-native-0.1.0"
+  echo "also fetching the panel half: $NARF"
+  curl -fL -o "$NARF" "$BASE/$NARF"
+  curl -fL -o SHA256SUMS "$BASE/SHA256SUMS"
+  if command -v sha256sum >/dev/null 2>&1; then
+    grep " $NARF$" SHA256SUMS | sha256sum -c -
+  else
+    WANT=$(grep " $NARF$" SHA256SUMS | cut -d' ' -f1)
+    GOT=$(shasum -a 256 "$NARF" | cut -d' ' -f1)
+    [ "$WANT" = "$GOT" ] || { echo "CHECKSUM MISMATCH for $NARF" >&2; exit 1; }
+    echo "$NARF: checksum ok"
+  fi
+  rm -f SHA256SUMS
+  tar -xzf "$NARF"
+  rm -f "$NARF"
+  echo "extracted the panel half: $(pwd)/$NDIR"
+  echo ""
+  echo "install BOTH (one command each; the host side runs nothing else — the package carries no"
+  echo "install scripts):"
+  echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$DIR"
+  echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$NDIR"
   echo "the native surfaces appear in the app only where the dsh-go bridge runs (the phone's local"
   echo "engine); elsewhere they degrade out (the web island + the 在网页版打开 fallback remain)."
   echo "optional P5 engine takeover (the 0-LLM compact-ledger): follow docs/P5_PHONE_AGENT_BRIEF.md"
-  echo "in the package (the phone agent writes the profile-layer group re-declaration per phone)."
+  echo "in the main package (the phone agent writes the profile-layer group re-declaration per phone)."
 fi
