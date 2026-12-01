@@ -63,6 +63,33 @@ The installers auto-detect the host generation (`dsh --version` → the rc
 generation < 5 ⇒ `rc1host`, else `full`); pass the variant explicitly to
 override (the phone proot where `dsh` is not on PATH: pass `rc1host`).
 
+## Retired faces / retained data plane (why the recall code stays)
+
+Two recall-related faces are **retired**, but the Go **data plane is
+intentionally retained** (owner ruling: the 2026-11-27 clean sweep retired the
+shell face and kept the data plane for parity / a future re-wire):
+
+- **auto-recall face** (per-step top-k injection) — the shell ipc `recall()`
+  method + the injection are GONE. The pull model (`sc_drill`) replaced it.
+- **LLM rerank face** — removed as dead code (no live caller; the recall face
+  that would have consumed it is retired).
+
+What **stays** in the `scd` binary, dormant:
+
+| file | what it carries | why kept |
+|---|---|---|
+| `go/recall.go` | the BM25 `Recaller` + the shared core `Window` / `EstTokens` / `Segment` types | the types are used by the **live** `distill` / `compact_ledger` faces — the file cannot be deleted wholesale |
+| `go/rerank.go` | `RerankGate` / `RerankCacheKey` (the deterministic recall-reorder gate) | retired data plane, parity |
+| `go/fingerprint.go` | `QueryFingerprint` (the CJK-safe Jaccard key) | the recall-reuse + data plane |
+| `go/reuse_sidecar.go` | `ReuseSidecar` (the R1 cross-process recall reuse) | the recall data plane |
+| `daemon/main.go` `case "recall"` | the `recall` cmd handler | **dozens of the daemon's data-plane tests drive it for setup** — deleting it breaks the test suite |
+
+Status: **dormant** — no live shell caller reaches the `recall` cmd or the
+rerank gate; they exist for parity and a possible future re-wire, and because
+the shared core types + the test suite depend on them. Not dead weight to be
+swept: removing the data plane is a larger refactor (extract `Window` /
+`EstTokens` / `Segment` into their own file + rewrite the dozen test setups),
+deliberately **not** part of the clean sweep.
 
 ## The dshgo variant (the dsh-go app-native format, 0.2.6-dshgo)
 
