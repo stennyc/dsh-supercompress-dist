@@ -19,9 +19,17 @@
 # second arg to override (the phone proot where `dsh` is not on PATH: the
 # default falls back to full — pass `rc1host` explicitly there).
 #
+# dsh-Go phone host (the spec install, 0.2.7+): on a phone (detected via
+# /etc/dsh-app/runtime.json, $DSH_HOME/dsh-go, or the rc.1 host generation)
+# the installer extracts into $DSH_HOME/dsh-go/plugins/ (the dsh-go plugin
+# dir — the spec location, preserved across an engine reset) and auto-registers
+# every package into the phone's web profile via `dsh plugin --profile web add`.
+# Desktop / SSH hosts keep the classic extract-in-cwd + manual next-steps.
+#
 # Note: the package itself carries NO install scripts (the security posture —
 # the host side executes nothing beyond the normal plugin load). This script
-# only fetches + verifies + extracts; the host wiring is yours (README).
+# only fetches + verifies + extracts (+ on the phone, adds the profile link);
+# the desktop wiring is yours (README).
 set -eu
 BASE="https://raw.githubusercontent.com/stennyc/dsh-supercompress-dist/releases"
 ARG_VER="${1:-}"
@@ -77,6 +85,31 @@ if [ "$VARIANT" = "dshgo" ] && [ "$TARGET" != "linux-arm64" ]; then
   exit 1
 fi
 
+# ── dsh-Go phone detection (the spec install location) ──────────────────────
+# The phone proot: /etc/dsh-app/runtime.json exists, or the dsh-go area under
+# DSH_HOME, or the rc.1 host generation. On a phone the packages must land in
+# the spec plugin dir ($DSH_HOME/dsh-go/plugins/, preserved across an engine
+# reset) and register into the web profile — not in a scratch cwd.
+DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
+PHONE=0
+if [ -f /etc/dsh-app/runtime.json ]; then
+  PHONE=1
+elif [ -d "$DSH_HOME/dsh-go" ]; then
+  PHONE=1
+else
+  DSHVER2="$(dsh --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?' | head -1 || true)"
+  RCGEN2="$(printf '%s' "$DSHVER2" | sed -n 's/.*rc\.\([0-9][0-9]*\).*/\1/p')"
+  if [ -n "$RCGEN2" ] && [ "$RCGEN2" -lt 5 ]; then PHONE=1; fi
+fi
+
+DEST=""
+if [ "$PHONE" = "1" ]; then
+  DEST="$DSH_HOME/dsh-go/plugins"
+  mkdir -p "$DEST"
+  cd "$DEST"
+  echo "phone host detected: installing into $DEST (the dsh-go spec plugin dir)"
+fi
+
 F="dsh-supercompress-$VER-$VARIANT-$TARGET.tar.gz"
 echo "installing $F (variant: $VARIANT)"
 curl -fL -o "$F" "$BASE/$F"
@@ -95,27 +128,14 @@ rm -f "$F"
 DIR="dsh-supercompress-$VER"
 echo ""
 echo "extracted: $(pwd)/$DIR"
-echo ""
-echo "next (in your DSH host): add the extracted directory as a file: dependency in your profile's package.json:"
-echo "  cd <your-dsh-profile-dir>"
-echo "  pnpm add $(pwd)/$DIR"
-echo "or, on a dsh-Go host:  dsh plugin --profile <your-app-profile> add $(pwd)/$DIR"
-echo "then reload the plugin (desktop: restart the DSH host process)."
-if [ "$VARIANT" = "rc1host" ]; then
-  echo ""
-  echo "variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter"
-  echo "faces run their deterministic floor here — on rc.1 the core window compaction is data-plane"
-  echo "only (ledger/recall/drill). For the full feature set, use the FULL variant on an rc.5+ host."
-fi
+
+NDIR=""
 if [ "$VARIANT" = "dshgo" ]; then
-  echo ""
-  echo "variant note: this is the DSHGO build (the dsh-go APP-native phone format). It ships as"
-  echo "TWO tarballs, because the dsh-go bridge only discovers BARE entry names — the engine (this"
-  echo "package: the data plane + the P5 engine row + the sc_drill / sc_digest tool cards) and the"
-  echo "native UI half (the 压缩状态 / 上下文 panels + the composer strip + the 立即压缩 row)"
-  echo "are the standalone bare-name package @stennyc/dsh-supercompress-dshgo. Install both below so"
-  echo "the phone's 起居郎 = engine + panel in one go."
-  # the panel half: a separate, platform-independent tarball on the releases branch.
+  # the panel half: a separate, platform-independent tarball on the releases
+  # branch. The dsh-go bridge only discovers BARE entry names (the limits.js
+  # PKG regex) — the native surfaces ride the standalone bare-name package
+  # @stennyc/dsh-supercompress-dshgo; install both so the phone's 起居郎 =
+  # engine + panel in one go.
   NARF="dsh-supercompress-dshgo-native-0.1.0.tar.gz"
   NDIR="dsh-supercompress-dshgo-native-0.1.0"
   echo "also fetching the panel half: $NARF"
@@ -133,13 +153,38 @@ if [ "$VARIANT" = "dshgo" ]; then
   tar -xzf "$NARF"
   rm -f "$NARF"
   echo "extracted the panel half: $(pwd)/$NDIR"
+fi
+
+# ── registration ─────────────────────────────────────────────────────────────
+if [ "$PHONE" = "1" ] && command -v dsh >/dev/null 2>&1; then
   echo ""
-  echo "install BOTH (one command each; the host side runs nothing else — the package carries no"
-  echo "install scripts):"
-  echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$DIR"
-  echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$NDIR"
-  echo "the native surfaces appear in the app only where the dsh-go bridge runs (the phone's local"
-  echo "engine); elsewhere they degrade out (the web island + the 在网页版打开 fallback remain)."
-  echo "optional P5 engine takeover (the 0-LLM compact-ledger): follow docs/P5_PHONE_AGENT_BRIEF.md"
-  echo "in the main package (the phone agent writes the profile-layer group re-declaration per phone)."
+  echo "registering into the web profile ..."
+  dsh plugin --profile web add "$DEST/$DIR"
+  if [ -n "$NDIR" ]; then dsh plugin --profile web add "$DEST/$NDIR"; fi
+  echo ""
+  echo "registered. restart the engine (the App's 引擎 page) to load the plugin."
+else
+  echo ""
+  echo "next (in your DSH host): add the extracted directory as a file: dependency in your profile's package.json:"
+  echo "  cd <your-dsh-profile-dir>"
+  echo "  pnpm add $(pwd)/$DIR"
+  echo "or, on a dsh-Go host:  dsh plugin --profile <your-app-profile> add $(pwd)/$DIR"
+  echo "then reload the plugin (desktop: restart the DSH host process)."
+  if [ -n "$NDIR" ]; then
+    echo ""
+    echo "install BOTH (one command each; the host side runs nothing else — the package carries no"
+    echo "install scripts):"
+    echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$DIR"
+    echo "  dsh plugin --profile <your-app-profile> add $(pwd)/$NDIR"
+    echo "the native surfaces appear in the app only where the dsh-go bridge runs (the phone's local"
+    echo "engine); elsewhere they degrade out (the web island + the 在网页版打开 fallback remain)."
+    echo "optional P5 engine takeover (the 0-LLM compact-ledger): follow docs/P5_PHONE_AGENT_BRIEF.md"
+    echo "in the main package (the phone agent writes the profile-layer group re-declaration per phone)."
+  fi
+fi
+if [ "$VARIANT" = "rc1host" ]; then
+  echo ""
+  echo "variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter"
+  echo "faces run their deterministic floor here — on rc.1 the core window compaction is data-plane"
+  echo "only (ledger/recall/drill). For the full feature set, use the FULL variant on an rc.5+ host."
 fi

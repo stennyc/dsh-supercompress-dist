@@ -69,10 +69,13 @@ without the dsh-go bridge the native module is inert.
 Built by the packager `build-0.2.6-dshgo.sh` (the dev tree's reproducible
 `scripts/build-dshgo.mjs`: the rc1host tarball + the dshgo overlay + the
 3-line card patch) and PUBLISHED on the releases branch: on the phone
-(linux-arm64 PRoot) run `install.sh 0.2.6 dshgo`, then
-`dsh plugin --profile <your-app-profile> add dsh-supercompress-0.2.6`
-(the variant is phone-only — the installer enforces the guard; on an
-SSH/darwin host use `rc1host` instead).
+(linux-arm64 PRoot) run `sh install.sh 0.2.6 dshgo` (or the pure-node
+installer below: `node install-node.mjs 0.2.6 dshgo`). The installer detects
+the phone host, lands BOTH packages in `$DSH_HOME/dsh-go/plugins/` (the
+dsh-go spec plugin dir — preserved across an engine reset) and auto-registers
+them into the web profile — no manual `pnpm add` / `dsh plugin add` needed.
+The variant is phone-only — the installer enforces the guard; on an
+SSH/darwin host use `rc1host` instead.
 The P5 engine takeover remains the profile-layer step
 (`docs/P5_PHONE_AGENT_BRIEF.md`, shipped in the package). See
 [CHANGELOG.md](CHANGELOG.md) (the `0.2.6-dshgo` entry) for the full
@@ -95,13 +98,22 @@ curl -fsSL https://raw.githubusercontent.com/stennyc/dsh-supercompress-dist/main
 **No curl/wget available?** (the dsh-Go phone proot userland: node is
 preinstalled, the download tools are not) — the pure-node installer does the
 fetch + the checksum (node:crypto) + the extract (tar). Its default variant
-is `rc1host` (the phone); pass `full` for an rc.5+ host:
+is `rc1host` (the phone); pass `full` for an rc.5+ host, `dshgo` for the
+app-native phone format (phone-only, fetches BOTH packages):
 
 ```sh
 node -e "fetch('https://raw.githubusercontent.com/stennyc/dsh-supercompress-dist/main/install-node.mjs').then(r=>r.arrayBuffer()).then(b=>require('fs').writeFileSync('/tmp/install-node.mjs', Buffer.from(b)))"
 node /tmp/install-node.mjs            # newest version, the rc1host variant (the phone default)
+node /tmp/install-node.mjs 0.2.6 dshgo  # the DSHGO variant (phone-only, the engine + the panel half)
 node /tmp/install-node.mjs 0.2.6 full # the FULL variant (an rc.5+ host)
 ```
+
+> **Phone hosts auto-register (both installers):** when the installer detects
+> the dsh-Go phone ( `/etc/dsh-app/runtime.json`, `$DSH_HOME/dsh-go`, or the
+> rc.1 host generation), it extracts into `$DSH_HOME/dsh-go/plugins/` — the
+> dsh-go spec plugin dir, preserved across an engine reset — and runs
+> `dsh plugin --profile web add` for every package itself. Desktop / SSH
+> hosts keep the classic extract-in-cwd + manual next-steps flow.
 
 Manual: download `dsh-supercompress-<version>-<variant>-<platform>.tar.gz`
 (e.g. `dsh-supercompress-0.2.6-rc1host-linux-arm64.tar.gz`) from

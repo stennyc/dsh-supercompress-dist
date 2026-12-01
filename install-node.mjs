@@ -10,13 +10,24 @@
 //   0.2.0          = that exact version, auto-detected variant
 //   0.2.0 rc1host  = that exact version, the RC1HOST variant (the rc.1 phone host)
 //   0.2.0 full     = that exact version, the FULL variant (the rc.5+ host)
+//   0.2.6 dshgo    = the DSHGO variant (the dsh-go APP-native phone format:
+//   the data-plane engine + the standalone native-half panel package, both
+//   registered; phone-only, linux-arm64 PRoot)
 // The target platform is derived from the running node (arch + platform).
+//
+// dsh-Go phone host (the spec install, 0.2.7+): detected via
+// /etc/dsh-app/runtime.json, $DSH_HOME/dsh-go, or the rc.1 host generation —
+// the packages land under $DSH_HOME/dsh-go/plugins/ (the spec plugin dir,
+// preserved across an engine reset) and auto-register into the web profile
+// via `dsh plugin --profile web add`. Desktop / SSH hosts keep the classic
+// extract-in-cwd + manual next-steps.
 //
 // VARIANT (host generation): the 0.2.0+ dist ships two host-generation builds
 // (the dsh-tools export + the llm/tokenMeter DI tokens differ between the rc.1
-// phone host and the rc.5+ host). This node-only installer targets the dsh-Go
-// phone proot, so its DEFAULT is the RC1HOST variant; pass `full` for an
-// rc.5+ host. Auto-detection (`dsh --version`) is tried first when available.
+// phone host and the rc.5+ host). The phone proot is the DEFAULT here
+// (rc1host — the installer targets it); pass `full` for an rc.5+ host,
+// `dshgo` for the app-native phone format (phone-only, fetches BOTH the
+// engine + the panel half).
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -41,7 +52,7 @@ const TARGET = targetName();
 // resolve the host-generation variant: explicit arg > auto-detect > the
 // node-only-installer default (rc1host — it targets the phone proot).
 function resolveVariant() {
-  if (VARIANT_ARG === "full" || VARIANT_ARG === "rc1host") return VARIANT_ARG;
+  if (VARIANT_ARG === "full" || VARIANT_ARG === "rc1host" || VARIANT_ARG === "dshgo") return VARIANT_ARG;
   try {
     const out = spawnSync("dsh", ["--version"], { encoding: "utf8" }).stdout || "";
     const m = out.match(/([0-9]+\.[0-9]+\.[0-9]+)-rc\.([0-9]+)/);
@@ -55,35 +66,95 @@ function resolveVariant() {
 }
 const VARIANT = resolveVariant();
 
+// the DSHGO variant is phone-only (the dsh-go app's native surfaces need the
+// phone's LOCAL engine + the arm64 PRoot daemon binary) — same guard as
+// install.sh.
+if (VARIANT === "dshgo" && TARGET !== "linux-arm64") {
+  console.error("the DSHGO variant is phone-only (the dsh-go app's native surfaces need the phone's local engine + the arm64 PRoot daemon binary).");
+  console.error("on this host (" + TARGET + ") use the RC1HOST variant (the data-plane build): node install-node.mjs " + (VER || "<version>") + " rc1host");
+  process.exit(1);
+}
+
+// ── the dsh-Go phone host: the spec install location ─────────────────────────
+// The phone proot: /etc/dsh-app/runtime.json exists, the dsh-go area under
+// DSH_HOME, or the rc.1 host generation. On a phone the packages must land in
+// the spec plugin dir ($DSH_HOME/dsh-go/plugins/ — preserved across an engine
+// reset) and register into the web profile, not in a scratch cwd.
+const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
+function isPhone() {
+  if (fs.existsSync("/etc/dsh-app/runtime.json")) return true;
+  if (fs.existsSync(path.join(DSH_HOME, "dsh-go"))) return true;
+  try {
+    const out = spawnSync("dsh", ["--version"], { encoding: "utf8" }).stdout || "";
+    const m = out.match(/rc\.([0-9]+)/);
+    if (m && parseInt(m[1], 10) < 5) return true;
+  } catch { /* no dsh CLI — the two filesystem checks already decided */ }
+  return false;
+}
+const PHONE = isPhone();
+const DEST = PHONE ? path.join(DSH_HOME, "dsh-go", "plugins") : process.cwd();
+if (PHONE) {
+  fs.mkdirSync(DEST, { recursive: true });
+  console.log("phone host detected: installing into " + DEST + " (the dsh-go spec plugin dir)");
+}
+
 async function main() {
   const sumsUrl = BASE + "/SHA256SUMS";
   const sums = (await (await fetch(sumsUrl)).text()).trim().split("\n");
   const versions = [...new Set(sums.map((l) => {
-    const m = l.match(/dsh-supercompress-([0-9][0-9.]*)-(full|rc1host)-(linux|darwin)-\w+\.tar\.gz/);
+    const m = l.match(/dsh-supercompress-([0-9][0-9.]*)-(full|rc1host|dshgo)-(linux|darwin)-\w+\.tar\.gz/);
     return m ? m[1] : null;
-  }).filter(Boolean))].sort().pop();
+  }).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
   const version = VER || versions;
-  const file = "dsh-supercompress-" + version + "-" + VARIANT + "-" + TARGET + ".tar.gz";
-  const line = sums.find((l) => l.trimEnd().endsWith("  " + file) || l.includes("  " + file));
-  if (!line) { console.error("no checksum row for " + file); process.exit(1); }
-  const want = line.trim().split(/\s+/)[0];
 
-  console.log("fetching " + file + " (variant: " + VARIANT + ") ...");
-  const buf = Buffer.from(await (await fetch(BASE + "/" + file)).arrayBuffer());
-  const got = crypto.createHash("sha256").update(buf).digest("hex");
-  if (got !== want) { console.error("CHECKSUM MISMATCH for " + file); process.exit(1); }
-  console.log(file + ": checksum ok");
+  // (filename, top-level dir) — the DSHGO variant ships TWO packages (the
+  // dsh-go bridge only discovers BARE entry names; the native panel half is
+  // the standalone bare-name package @stennyc/dsh-supercompress-dshgo).
+  const jobs = [["dsh-supercompress-" + version + "-" + VARIANT + "-" + TARGET + ".tar.gz", "dsh-supercompress-" + version]];
+  if (VARIANT === "dshgo") jobs.push(["dsh-supercompress-dshgo-native-0.1.0.tar.gz", "dsh-supercompress-dshgo-native-0.1.0"]);
 
-  const tmp = path.join(os.tmpdir(), file);
-  fs.writeFileSync(tmp, buf);
-  const r = spawnSync("tar", ["-xzf", tmp], { stdio: "inherit" });
-  if (r.status !== 0) { console.error("tar extraction failed (is tar available in this environment?)"); process.exit(1); }
-  fs.unlinkSync(tmp);
-  const dir = "dsh-supercompress-" + version;
-  console.log("");
-  console.log("extracted: " + path.join(process.cwd(), dir));
-  console.log("next: add the directory as a file: dependency in your DSH profile's package.json (pnpm add <path>), or on a dsh-Go host: dsh plugin --profile <your-app-profile> add <path>");
+  for (const [file, dir] of jobs) {
+    const line = sums.find((l) => l.trimEnd().endsWith("  " + file) || l.includes("  " + file));
+    if (!line) { console.error("no checksum row for " + file); process.exit(1); }
+    const want = line.trim().split(/\s+/)[0];
+    console.log("fetching " + file + " (variant: " + VARIANT + ") ...");
+    const buf = Buffer.from(await (await fetch(BASE + "/" + file)).arrayBuffer());
+    const got = crypto.createHash("sha256").update(buf).digest("hex");
+    if (got !== want) { console.error("CHECKSUM MISMATCH for " + file); process.exit(1); }
+    console.log(file + ": checksum ok");
+    const tmp = path.join(os.tmpdir(), file);
+    fs.writeFileSync(tmp, buf);
+    const r = spawnSync("tar", ["-xzf", tmp, "-C", DEST], { stdio: "inherit" });
+    if (r.status !== 0) { console.error("tar extraction failed (is tar available in this environment?)"); process.exit(1); }
+    fs.unlinkSync(tmp);
+    console.log("extracted: " + path.join(DEST, dir));
+  }
+
+  // registration: on the phone, wire every package into the web profile
+  // (the dsh-Go host's profile); desktop keeps the manual next-steps.
+  if (PHONE) {
+    try {
+      for (const [, dir] of jobs) {
+        const r = spawnSync("dsh", ["plugin", "--profile", "web", "add", path.join(DEST, dir)], { stdio: "inherit" });
+        if (r.status !== 0) { console.error("registration failed for " + dir + " (dsh CLI exit " + r.status + ")"); process.exit(1); }
+      }
+      console.log("");
+      console.log("registered into the web profile. restart the engine (the App's 引擎 page) to load the plugin.");
+    } catch {
+      console.log("");
+      console.log("next: on a dsh-Go host run (one command per package):");
+      for (const [, dir] of jobs) console.log("  dsh plugin --profile <your-app-profile> add " + path.join(DEST, dir));
+    }
+  } else {
+    console.log("");
+    console.log("next: add the directory as a file: dependency in your DSH profile's package.json (pnpm add <path>), or on a dsh-Go host: dsh plugin --profile <your-app-profile> add <path>");
+    if (VARIANT === "dshgo") {
+      console.log("the DSHGO variant ships TWO packages (the bare-name native half — the dsh-go bridge only discovers bare entries) — install both:");
+      for (const [, dir] of jobs) console.log("  dsh plugin --profile <your-app-profile> add " + path.join(DEST, dir));
+    }
+  }
   if (VARIANT === "rc1host") {
+    console.log("");
     console.log("variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter faces run");
     console.log("their deterministic floor here — on rc.1 the core window compaction is data-plane only (ledger/recall/drill).");
     console.log("For the full feature set, use the FULL variant on an rc.5+ host: node install-node.mjs " + version + " full");
