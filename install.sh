@@ -185,6 +185,32 @@ else
     echo "in the main package (the phone agent writes the profile-layer group re-declaration per phone)."
   fi
 fi
+# ── the @deepseek-ai reverse-symlink bridge (the P5-brief §1 "decisive
+# risk", owner 2026-12-01): the closed shell's top-level static imports
+# (bundle.js's `@deepseek-ai/dsh-tools` + the schemastery fallback) resolve
+# UPWARD from the linked plugin dir; the host tree is NOT in that path, so
+# without the bridge the main bundle fails to activate ("1 entry did not
+# activate"). One shared reverse symlink at the plugins layer (the same host
+# files — one module instance, no instanceof split; version-agnostic).
+if [ "$PHONE" = "1" ]; then
+  BRIDGE="$DEST/node_modules/@deepseek-ai"
+  if [ -e "$BRIDGE" ]; then
+    echo "bridge: $BRIDGE already present"
+  else
+    BTARGET=""
+    for C in "/opt/dsh/node_modules/@deepseek-ai" \
+      "$(sed -n 's|.*\(/[^ ]*node_modules/@deepseek-ai\)/dsh/.*|\1|p' /usr/local/bin/dsh 2>/dev/null | head -1)"; do
+      if [ -d "$C" ]; then BTARGET="$C"; break; fi
+    done
+    if [ -n "$BTARGET" ]; then
+      mkdir -p "$DEST/node_modules"
+      ln -sfn "$BTARGET" "$BRIDGE"
+      echo "bridge: $BRIDGE -> $BTARGET (the P5-brief §1 reverse-symlink; shared by every plugin under $DEST)"
+    else
+      echo "bridge: no host-tree @deepseek-ai found — the main bundle will not activate until one exists"
+    fi
+  fi
+fi
 if [ "$VARIANT" = "rc1host" ]; then
   echo ""
   echo "variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter"

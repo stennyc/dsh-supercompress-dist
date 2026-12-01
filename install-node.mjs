@@ -98,6 +98,43 @@ if (PHONE) {
   console.log("phone host detected: installing into " + DEST + " (the dsh-go spec plugin dir)");
 }
 
+// ── the @deepseek-ai reverse-symlink bridge (the P5-brief §1 "decisive
+// risk", owner 2026-12-01): the closed shell statically imports the host
+// packages (bundle.js's top-level `import * as dshTools from
+// "@deepseek-ai/dsh-tools"` + the schemastery fallback). Those resolve
+// UPWARD from the linked plugin dir — the host tree (/opt/dsh on the phone
+// PRoot) is NOT in that path, so without the bridge the main bundle fails
+// to activate ("dsh: warning: 1 entry did not activate"). One shared reverse
+// symlink at the plugins layer (the same host files — one module instance,
+// no instanceof split; version-agnostic, outlives a 0.2.x bump).
+function makeHostBridge(pluginsDir) {
+  const linkDir = path.join(pluginsDir, "node_modules");
+  const link = path.join(linkDir, "@deepseek-ai");
+  if (fs.existsSync(link)) {
+    console.log("bridge: " + link + " already present");
+    return;
+  }
+  const exists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+  const candidates = ["/opt/dsh/node_modules/@deepseek-ai"]; // the dsh-go phone PRoot host root
+  // the dsh-app launcher shim names the host root; mine it (the nvm-style
+  // desktop host ships its packages under its own prefix — same pattern):
+  for (const shim of ["/usr/local/bin/dsh", process.env.DSH_SHIM || ""]) {
+    if (!shim) continue;
+    try {
+      const m = fs.readFileSync(shim, "utf8").match(/(\/[^\s"]*node_modules\/@deepseek-ai)\/dsh\//);
+      if (m) candidates.push(m[1]);
+    } catch { /* not readable */ }
+  }
+  const target = candidates.find(exists);
+  if (!target) {
+    console.log("bridge: no host-tree @deepseek-ai found (tried: " + candidates.join(", ") + ") — the main bundle will not activate until one exists.");
+    return;
+  }
+  fs.mkdirSync(linkDir, { recursive: true });
+  fs.symlinkSync(target, link, "dir");
+  console.log("bridge: " + link + " -> " + target + " (the P5-brief §1 reverse-symlink; shared by every plugin under " + pluginsDir + ")");
+}
+
 async function main() {
   // the ?t= cache-buster: a raw.githubusercontent CDN edge can serve a STALE
   // SHA256SUMS / tarball for minutes after a publish (observed 2026-12-01) —
@@ -136,6 +173,10 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
   // registration: on the phone, wire every package into the web profile
   // (the dsh-Go host's profile); desktop keeps the manual next-steps.
   if (PHONE) {
+    // The @deepseek-ai reverse-symlink bridge (P5-brief §1): without it the
+    // main bundle's top-level host imports miss and the entry fails to
+    // activate. Create it in the same step as the install.
+    makeHostBridge(DEST);
     try {
       for (const [, dir] of jobs) {
         const r = spawnSync("dsh", ["plugin", "--profile", "web", "add", path.join(DEST, dir)], { stdio: "inherit" });
