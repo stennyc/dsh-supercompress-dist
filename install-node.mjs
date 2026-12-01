@@ -231,7 +231,7 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
   // dsh-go bridge only discovers BARE entry names; the native panel half is
   // the standalone bare-name package @stennyc/dsh-supercompress-dshgo).
   const jobs = [["dsh-supercompress-" + version + "-" + VARIANT + "-" + TARGET + ".tar.gz", "dsh-supercompress-" + version]];
-  if (VARIANT === "dshgo") jobs.push(["dsh-supercompress-dshgo-native-0.1.1.tar.gz", "dsh-supercompress-dshgo-native-0.1.1"]);
+  if (VARIANT === "dshgo") jobs.push(["dsh-supercompress-dshgo-native-0.2.0.tar.gz", "dsh-supercompress-dshgo-native-0.2.0"]);
 
   for (const [file, dir] of jobs) {
     const line = sums.find((l) => l.trimEnd().endsWith("  " + file) || l.includes("  " + file));
