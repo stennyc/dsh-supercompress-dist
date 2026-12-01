@@ -139,8 +139,8 @@ if [ "$VARIANT" = "dshgo" ]; then
   # PKG regex) — the native surfaces ride the standalone bare-name package
   # @stennyc/dsh-supercompress-dshgo; install both so the phone's 起居郎 =
   # engine + panel in one go.
-  NARF="dsh-supercompress-dshgo-native-0.1.0.tar.gz"
-  NDIR="dsh-supercompress-dshgo-native-0.1.0"
+  NARF="dsh-supercompress-dshgo-native-0.1.1.tar.gz"
+  NDIR="dsh-supercompress-dshgo-native-0.1.1"
   echo "also fetching the panel half: $NARF"
   curl -fL -o "$NARF" "$BASE/$NARF?$TS"
   curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
