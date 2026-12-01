@@ -37,13 +37,27 @@ The 0.2.0+ dist ships **two host-generation builds** (the KB tutorial's
 vocabulary differ between the **rc.1** host generation (the dsh-Go phone
 proot) and the **rc.5+** host generation (the desktop / the newer phone
 engines). Concretely the rc.1 generation's `dsh-tools` has no
-`ToolContextUnavailableError` export, and it resolves no `llm` /
-`tokenMeter` DI tokens. So one static build cannot load + activate on both:
+`ToolContextUnavailableError` export — handled by a namespace import +
+fallback (`bundle.js` top), so one static build loads + activates on both
+generations.
+
+LLM availability is **not** a generation line: the LLM + meter faces resolve
+`ctx.llm` / `ctx.tokenMeter` **when the host provides them** and fall to a
+coded deterministic floor only on a transient LLM miss (fail-open — the floor
+never drops data). A phone host wired with an LLM provider (e.g.
+`dsh-llm-pi-ai` + a custom route) **does** provide `ctx.llm` — verified live
+on the 0.2.2-rc.1 phone proot (182 `digest_ref:pre40` LLM pre-digest rows in
+one session: the 40% pre-digest face ran the real model, not the floor). So
+"rc.1 ⇒ no LLM" is not a hard rule — the same binary runs the host's real LLM
+on any host that exposes `ctx.llm`. (Historical note: an earlier revision of
+this table described the rc.1 build as "LLM faces run their coded
+deterministic floor"; that assumed rc.1 hosts never expose `ctx.llm`, which a
+phone host with an LLM provider does not hold.)
 
 | variant | filename marker | host generation | feature set |
 |---|---|---|---|
 | `full` | `dsh-supercompress-<v>-full-<plat>.tar.gz` | rc.5+ | every face active (window compaction + LLM digest/tiering/rerank + all data-plane) |
-| `rc1host` | `dsh-supercompress-<v>-rc1host-<plat>.tar.gz` | rc.1 | the data-plane faces (ledger / recall / `sc_drill`); the LLM + meter faces run their coded deterministic floor — no crash, no window compaction |
+| `rc1host` | `dsh-supercompress-<v>-rc1host-<plat>.tar.gz` | rc.1 | the data-plane faces (ledger / recall / `sc_drill`) **plus** the LLM faces, which run the host's real `ctx.llm` when the host provides it (the deterministic floor is only the transient-miss fallback, not a generation limit); no window compaction on rc.1 |
 
 The installers auto-detect the host generation (`dsh --version` → the rc
 generation < 5 ⇒ `rc1host`, else `full`); pass the variant explicitly to
