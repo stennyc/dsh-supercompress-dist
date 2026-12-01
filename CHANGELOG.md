@@ -1,5 +1,80 @@
 # Changelog
 
+## 0.2.9 — 2026-12-01 (the retrospective cleanup; published on the releases branch)
+
+The 2026-12-01 global retrospective. Two **recall data-plane correctness bugs**
+fixed, the **砍中间 unification completed** on the shell, dead code / stale
+comments swept, and **security hardening**.
+
+**Correctness (the two real bugs):**
+- The ⑥ reuse-drift guard (`reuseDataDrifted`) was a no-op on the **in-process**
+  reuse path: it asserted `data["hits"]` as `[]any` only, but the in-process
+  reuse state carries `[]map[string]any` — so a P1→P2 demotion or a reopen
+  stale-mark between two same-process recalls was NOT re-validated. Now
+  dual-shape (mirrors `capRecallHits`).
+- The cap **aliasing poisoned the in-memory reuse state**: `st.reuse.Data`
+  aliased `r.Data`, and `capRecallHits` mutated the shared hit maps in place —
+  a later cap-off reuse replayed the CAPPED text + `truncated`, violating the
+  "the cap is a REPLY-VIEW; the reuse state stays uncapped" contract. The reuse
+  state is now a deep copy (`cloneReuseData`).
+
+**砍中间 unification completed on the shell** (0.2.8 only covered the Go
+daemon's evict stub): the shell `compactLedgerStage` no-LLM / digest-miss floor
+now emits the dual-end landmark (`kanChūkan`, replacing `raw.slice(0,80)`
+head80); the model-facing `sc_drill`/`sc_digest` tool descriptions, the
+`client.js` card hints, the P5 brief §5-A, the `DETAIL` docs, and the
+`predigest.test` renderer mirror all reworded head80 → landmark (pre-0.2.8 rows
+may still carry legacy head80 stubs on disk).
+
+**Dead code + stale comments cleaned:** the removed-rerank leftovers
+(`allStrings`/`isDigits`/`sortedStrings`/`equalSorted`/`equalInts` + the
+`sort` import, the duplicated unreachable `return` in `facePlan` tier), the
+stale "rerank" / "ready:head80" doc comments (Go + shell + DETAIL), the stale
+`rerank.js`/`recall-inject.js` `files`-array entries, the `parseBatchDigest`
+negative-`expected_count` clamp (would panic → now the empty floor), and the
+`scd-crash.jsonl` marker `0644 → 0600`.
+
+**Security hardening:** the build now **pins the base-tarball hash** (a
+constant, not the branch's live SHA256SUMS — breaks the poisoned-base chain)
+and the installers add **`tar --no-absolute-names`** containment. GPG signing
+is a follow-up (no gpg/gnupg on the build host).
+
+**The scd binaries are NEW** (rebuilt from the 0.2.9 dev tree, go1.22.5
+cross-compiled, CGO off, stripped static). The 9 tarballs (full x4 / rc1host
+x4 / dshgo linux-arm64) + the SHA256SUMS rows are on the releases branch; the
+native dshgo panel half stays at 0.1.0 (untouched).
+
+## 0.2.8 — 2026-12-01 (the stub + rerank cleanup; published on the releases branch)
+
+The **dead LLM rerank face** is removed: `shell/rerank.js` + the daemon's
+`face_plan`/`face_parse` rerank case + `parseRerank` + the rerank-only payload
+fields (`FaceHit`/`FaceHits`/`ValidIDs`). The shell auto-recall face it served
+was retired 2026-11-27 (`sc_drill` pull replaced it), so the rerank LLM face had
+no live caller. The **recall data plane** (`recall.go` + the `recall` command +
+the `Query`/`K`/`RerankLowScore` knobs + the reuse sidecar) is **kept dormant**
+(the owner's clean sweep retired the face but kept the data plane for parity;
+shared core types `Window`/`EstTokens`/`Segment` + the daemon test suite depend
+on it).
+
+The in-memory **evict stub is unified** from the legacy single-end `head80`
+(80-char prefix) to the dual-end 砍中间 landmark (`head24…（中省略）…tail24`,
+owner ruling 2026-11-27): `store.go` `head80()` → `landmarkStub()` (delegates to
+`render_ladder`'s `landmark`), the marker `ready:head80` → `ready:landmark` (not
+a durable on-disk contract), and `distill.go` `fillDigestStub` + `digestExcerpt`
+now use the landmark. This matches the model-visible checkpoint rows (the L1/L0
+dual-end 路标) and improves the no-LLM / floor path (where the evict stub is the
+only content).
+
+The P5 phone-agent brief gained §5-A/§5-B rulings (drift⑤/semantic⑦ are NOT
+introduced — they are the push-recall face's precision companions, but Go push
+recall is retired so the main consumer is absent; add-back trigger = a Go
+recall/search face or long multi-task phone sessions).
+
+**The scd binaries are NEW** (rebuilt from the 0.2.8 dev tree, go1.22.5
+cross-compiled, CGO off, stripped static). The 9 tarballs (full x4 / rc1host x4
+/ dshgo linux-arm64) + the SHA256SUMS rows are on the releases branch; the
+native dshgo panel half stays at 0.1.0 (untouched).
+
 ## 0.2.7 — 2026-12-01 (the recipe move, owner 2026-12-01 plan 1; published on the releases branch)
 
 The LLM-face **recipe** (the five instruction templates — digest /

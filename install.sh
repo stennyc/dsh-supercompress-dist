@@ -126,7 +126,7 @@ else
   echo "$F: checksum ok"
 fi
 rm -f SHA256SUMS
-tar -xzf "$F"
+tar --no-absolute-names -xzf "$F"
 rm -f "$F"
 DIR="dsh-supercompress-$VER"
 echo ""
@@ -153,7 +153,7 @@ if [ "$VARIANT" = "dshgo" ]; then
     echo "$NARF: checksum ok"
   fi
   rm -f SHA256SUMS
-  tar -xzf "$NARF"
+  tar --no-absolute-names -xzf "$NARF"
   rm -f "$NARF"
   echo "extracted the panel half: $(pwd)/$NDIR"
 fi

@@ -164,7 +164,7 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
     console.log(file + ": checksum ok");
     const tmp = path.join(os.tmpdir(), file);
     fs.writeFileSync(tmp, buf);
-    const r = spawnSync("tar", ["-xzf", tmp, "-C", DEST], { stdio: "inherit" });
+    const r = spawnSync("tar", ["-xzf", "--no-absolute-names", tmp, "-C", DEST], { stdio: "inherit" });
     if (r.status !== 0) { console.error("tar extraction failed (is tar available in this environment?)"); process.exit(1); }
     fs.unlinkSync(tmp);
     console.log("extracted: " + path.join(DEST, dir));
