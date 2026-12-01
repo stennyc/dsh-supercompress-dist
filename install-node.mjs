@@ -99,7 +99,10 @@ if (PHONE) {
 }
 
 async function main() {
-  const sumsUrl = BASE + "/SHA256SUMS";
+  // the ?t= cache-buster: a raw.githubusercontent CDN edge can serve a STALE
+  // SHA256SUMS / tarball for minutes after a publish (observed 2026-12-01) —
+  // a unique URL per run forces the fresh edge lookup.
+const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
   const sums = (await (await fetch(sumsUrl)).text()).trim().split("\n");
   const versions = [...new Set(sums.map((l) => {
     const m = l.match(/dsh-supercompress-([0-9][0-9.]*)-(full|rc1host|dshgo)-(linux|darwin)-\w+\.tar\.gz/);
@@ -118,7 +121,7 @@ async function main() {
     if (!line) { console.error("no checksum row for " + file); process.exit(1); }
     const want = line.trim().split(/\s+/)[0];
     console.log("fetching " + file + " (variant: " + VARIANT + ") ...");
-    const buf = Buffer.from(await (await fetch(BASE + "/" + file)).arrayBuffer());
+    const buf = Buffer.from(await (await fetch(BASE + "/" + file + "?t=" + Date.now())).arrayBuffer());
     const got = crypto.createHash("sha256").update(buf).digest("hex");
     if (got !== want) { console.error("CHECKSUM MISMATCH for " + file); process.exit(1); }
     console.log(file + ": checksum ok");

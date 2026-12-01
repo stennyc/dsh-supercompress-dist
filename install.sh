@@ -32,6 +32,9 @@
 # the desktop wiring is yours (README).
 set -eu
 BASE="https://raw.githubusercontent.com/stennyc/dsh-supercompress-dist/releases"
+TS="$(date +%s)"   # the cache-buster: a raw.githubusercontent CDN edge can serve
+# a STALE SHA256SUMS / tarball for minutes after a publish — every fetch below
+# carries ?$TS (the per-run unique query forces the fresh edge lookup).
 ARG_VER="${1:-}"
 ARG_VARIANT="${2:-}"
 VER="$ARG_VER"
@@ -39,7 +42,7 @@ VER="$ARG_VER"
 if [ -z "$VER" ]; then
   # the newest version line on the branch (any target / any variant's row;
   # every version ships all four targets x both variants).
-  VER=$(curl -fsSL "$BASE/SHA256SUMS" \
+VER=$(curl -fsSL "$BASE/SHA256SUMS?$TS" \
     | sed -n 's/.* dsh-supercompress-\([0-9][0-9.]*\)-\(full\|rc1host\|dshgo\)-\(linux-x64\|linux-arm64\|darwin-x64\|darwin-arm64\)\.tar\.gz$/\1/p' \
     | sort -u | tail -1)
 fi
@@ -112,8 +115,8 @@ fi
 
 F="dsh-supercompress-$VER-$VARIANT-$TARGET.tar.gz"
 echo "installing $F (variant: $VARIANT)"
-curl -fL -o "$F" "$BASE/$F"
-curl -fL -o SHA256SUMS "$BASE/SHA256SUMS"
+curl -fL -o "$F" "$BASE/$F?$TS"
+curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
 if command -v sha256sum >/dev/null 2>&1; then
   grep " $F$" SHA256SUMS | sha256sum -c -
 else
@@ -139,8 +142,8 @@ if [ "$VARIANT" = "dshgo" ]; then
   NARF="dsh-supercompress-dshgo-native-0.1.0.tar.gz"
   NDIR="dsh-supercompress-dshgo-native-0.1.0"
   echo "also fetching the panel half: $NARF"
-  curl -fL -o "$NARF" "$BASE/$NARF"
-  curl -fL -o SHA256SUMS "$BASE/SHA256SUMS"
+  curl -fL -o "$NARF" "$BASE/$NARF?$TS"
+  curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
   if command -v sha256sum >/dev/null 2>&1; then
     grep " $NARF$" SHA256SUMS | sha256sum -c -
   else
