@@ -199,7 +199,7 @@ if [ "$PHONE" = "1" ]; then
   else
     BTARGET=""
     for C in "/opt/dsh/node_modules/@deepseek-ai" \
-      "$(grep -oE '/[A-Za-z0-9_./-]*node_modules/@deepseek-ai/dsh/' /usr/local/bin/dsh 2>/dev/null | head -1 | sed 's|/dsh/||')"; do
+      "$(grep -oE '/[A-Za-z0-9_./-]*node_modules/@deepseek-ai/dsh/' /usr/local/bin/dsh 2>/dev/null | head -1 | sed 's|/dsh/$||')"; do
       if [ -d "$C" ]; then BTARGET="$C"; break; fi
     done
     if [ -n "$BTARGET" ]; then
