@@ -231,7 +231,14 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
   // dsh-go bridge only discovers BARE entry names; the native panel half is
   // the standalone bare-name package @stennyc/dsh-supercompress-dshgo).
   const jobs = [["dsh-supercompress-" + version + "-" + VARIANT + "-" + TARGET + ".tar.gz", "dsh-supercompress-" + version]];
-  if (VARIANT === "dshgo") jobs.push(["dsh-supercompress-dshgo-native-0.2.0.tar.gz", "dsh-supercompress-dshgo-native-0.2.0"]);
+  if (VARIANT === "dshgo") {
+    // two panel halves: the sc/ctx native half + the 账本 (ledger) half, each
+    // its own bare-name package so the ui.json plugins.seats toggle can address
+    // the 账本 panel alone (owner 2026-12-01 split). The registration loop below
+    // wires every job into the web profile.
+    jobs.push(["dsh-supercompress-dshgo-native-0.3.0.tar.gz", "dsh-supercompress-dshgo-native-0.3.0"]);
+    jobs.push(["dsh-supercompress-dshgo-ledger-0.1.0.tar.gz", "dsh-supercompress-dshgo-ledger-0.1.0"]);
+  }
 
   for (const [file, dir] of jobs) {
     const line = sums.find((l) => l.trimEnd().endsWith("  " + file) || l.includes("  " + file));

@@ -132,30 +132,36 @@ DIR="dsh-supercompress-$VER"
 echo ""
 echo "extracted: $(pwd)/$DIR"
 
+# The panel halves (the dshgo variant): separate, platform-independent tarballs
+# on the releases branch. The dsh-go bridge only discovers BARE entry names
+# (the limits.js PKG regex), so the native surfaces ride standalone bare-name
+# packages — install both so the phone's 起居郎 = engine + sc/ctx + 账本 in one
+# go. (The 账本 half is its own package so the ui.json plugins.seats toggle can
+# address it alone; owner 2026-12-01 split.)
+PANEL_PKGS=""
 NDIR=""
+LDIR=""
 if [ "$VARIANT" = "dshgo" ]; then
-  # the panel half: a separate, platform-independent tarball on the releases
-  # branch. The dsh-go bridge only discovers BARE entry names (the limits.js
-  # PKG regex) — the native surfaces ride the standalone bare-name package
-  # @stennyc/dsh-supercompress-dshgo; install both so the phone's 起居郎 =
-  # engine + panel in one go.
-  NARF="dsh-supercompress-dshgo-native-0.2.0.tar.gz"
-  NDIR="dsh-supercompress-dshgo-native-0.2.0"
-  echo "also fetching the panel half: $NARF"
-  curl -fL -o "$NARF" "$BASE/$NARF?$TS"
-  curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
-  if command -v sha256sum >/dev/null 2>&1; then
-    grep " $NARF$" SHA256SUMS | sha256sum -c -
-  else
-    WANT=$(grep " $NARF$" SHA256SUMS | cut -d' ' -f1)
-    GOT=$(shasum -a 256 "$NARF" | cut -d' ' -f1)
-    [ "$WANT" = "$GOT" ] || { echo "CHECKSUM MISMATCH for $NARF" >&2; exit 1; }
-    echo "$NARF: checksum ok"
-  fi
-  rm -f SHA256SUMS
-  tar --no-absolute-names -xzf "$NARF"
-  rm -f "$NARF"
-  echo "extracted the panel half: $(pwd)/$NDIR"
+  PANEL_PKGS="dsh-supercompress-dshgo-native-0.3.0 dsh-supercompress-dshgo-ledger-0.1.0"
+  NDIR="dsh-supercompress-dshgo-native-0.3.0"
+  LDIR="dsh-supercompress-dshgo-ledger-0.1.0"
+  for P in $PANEL_PKGS; do
+    echo "also fetching the panel half: $P"
+    curl -fL -o "$P.tar.gz" "$BASE/$P.tar.gz?$TS"
+    curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
+    if command -v sha256sum >/dev/null 2>&1; then
+      grep " $P.tar.gz$" SHA256SUMS | sha256sum -c -
+    else
+      WANT=$(grep " $P.tar.gz$" SHA256SUMS | cut -d' ' -f1)
+      GOT=$(shasum -a 256 "$P.tar.gz" | cut -d' ' -f1)
+      [ "$WANT" = "$GOT" ] || { echo "CHECKSUM MISMATCH for $P.tar.gz" >&2; exit 1; }
+      echo "$P.tar.gz: checksum ok"
+    fi
+    rm -f SHA256SUMS
+    tar --no-absolute-names -xzf "$P.tar.gz"
+    rm -f "$P.tar.gz"
+    echo "extracted the panel half: $(pwd)/$P"
+  done
 fi
 
 # ── registration ─────────────────────────────────────────────────────────────
@@ -163,7 +169,7 @@ if [ "$PHONE" = "1" ] && command -v dsh >/dev/null 2>&1; then
   echo ""
   echo "registering into the web profile ..."
   dsh plugin --profile web add "$DEST/$DIR"
-  if [ -n "$NDIR" ]; then dsh plugin --profile web add "$DEST/$NDIR"; fi
+   for P in "$NDIR" "$LDIR"; do [ -n "$P" ] && dsh plugin --profile web add "$DEST/$P"; done
   echo ""
   echo "registered. restart the engine (the App's 引擎 page) to load the plugin."
 else
