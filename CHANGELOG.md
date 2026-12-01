@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.7 — 2026-12-01 (the recipe move, owner 2026-12-01 plan 1; published on the releases branch)
+
+The LLM-face **recipe** (the five instruction templates — digest /
+batch_digest / tier / rerank / page_compress — plus the reply parse,
+scoring and 宁漏勿错 floor rules) moved from the readable shell JS into
+the **closed scd daemon**: two new ops (`face_plan` builds the prompt in
+the binary, `face_parse` parses the raw LLM reply in the binary; a parse
+miss returns the floor decision *inside* the daemon — it never fails
+the call). The shell modules (predigest / tiering / tagger / rerank /
+page-llm / the bundle's compactLedgerStage) are now thin transports:
+send the raw ingredients → call the host `ctx.llm` with the daemon-built
+prompt → hand the raw reply back. A recipe-call miss degrades exactly
+like an LLM miss (no data drop, no block). The prompts are verbatim
+ports of the 0.2.6 shell strings (byte-stable behavior); the Go test
+vectors mirror the JS test corpus (`go/daemon/llmface_test.go`).
+
+**The scd binaries are NEW** (rebuilt from the dev tree at `e639fc1`,
+go1.22.5 cross-compiled, CGO off, stripped static) — the first binary
+change since 0.2.2. The 9 tarballs (full x4 / rc1host x4 / dshgo
+linux-arm64) + the SHA256SUMS rows are on the releases branch; the
+recipe-leak check (the instruction templates absent from every shipped
+JS file, present in the binary) is part of the build. The native dshgo
+panel half stays at 0.1.0 (untouched). Installers on `main` gained the
+dsh-go spec install location (the phone host auto-registers into
+`$DSH_HOME/dsh-go/plugins/` + the web profile, the 0.2.7 commit on
+main).
+
 ## 0.2.6-dshgo — 2026-11-28 (the dsh-go app-native variant; published on the releases branch)
 
 **Revision 2026-11-29 (owner post-incident):** the shipped
