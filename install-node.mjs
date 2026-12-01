@@ -107,17 +107,13 @@ if (PHONE) {
 // to activate ("dsh: warning: 1 entry did not activate"). One shared reverse
 // symlink at the plugins layer (the same host files — one module instance,
 // no instanceof split; version-agnostic, outlives a 0.2.x bump).
-function makeHostBridge(pluginsDir) {
-  const linkDir = path.join(pluginsDir, "node_modules");
-  const link = path.join(linkDir, "@deepseek-ai");
-  if (fs.existsSync(link)) {
-    console.log("bridge: " + link + " already present");
-    return;
-  }
+// findHostDeepseekAi — the host-tree @deepseek-ai root (shared by the bridge
+// + the P5 shadow). Candidates: the dsh-go phone PRoot host root (/opt/dsh),
+// then the dsh-app launcher shim's mined path (the nvm-style desktop host
+// ships its packages under its own prefix — same pattern).
+function findHostDeepseekAi() {
   const exists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
-  const candidates = ["/opt/dsh/node_modules/@deepseek-ai"]; // the dsh-go phone PRoot host root
-  // the dsh-app launcher shim names the host root; mine it (the nvm-style
-  // desktop host ships its packages under its own prefix — same pattern):
+  const candidates = ["/opt/dsh/node_modules/@deepseek-ai"];
   for (const shim of ["/usr/local/bin/dsh", process.env.DSH_SHIM || ""]) {
     if (!shim) continue;
     try {
@@ -125,14 +121,98 @@ function makeHostBridge(pluginsDir) {
       if (m) candidates.push(m[1]);
     } catch { /* not readable */ }
   }
-  const target = candidates.find(exists);
+  return candidates.find(exists) || null;
+}
+
+function makeHostBridge(pluginsDir) {
+  const linkDir = path.join(pluginsDir, "node_modules");
+  const link = path.join(linkDir, "@deepseek-ai");
+  if (fs.existsSync(link)) {
+    console.log("bridge: " + link + " already present");
+    return;
+  }
+  const target = findHostDeepseekAi();
   if (!target) {
-    console.log("bridge: no host-tree @deepseek-ai found (tried: " + candidates.join(", ") + ") — the main bundle will not activate until one exists.");
+    console.log("bridge: no host-tree @deepseek-ai found (/opt/dsh or the shim) — the main bundle will not activate until one exists.");
     return;
   }
   fs.mkdirSync(linkDir, { recursive: true });
   fs.symlinkSync(target, link, "dir");
   console.log("bridge: " + link + " -> " + target + " (the P5-brief §1 reverse-symlink; shared by every plugin under " + pluginsDir + ")");
+}
+
+// applyP5Shadow — the P5 engine takeover, auto-applied at the phone install
+// (owner ruling 2026-12-01: 桥 + P5 影子都自动). Shadow EVERY host agent
+// preset's compaction-basic row onto the supercompress engine
+// (@stennyc/dsh-supercompress/engine + the owner P5 keys 0.95 / 32768 / 0.2 /
+// liveUserTrim off / 65536), so whichever mode (standard/PTC/简单/创建) the
+// phone runs, its compaction group uses the 0-LLM ledger summarizer + the P0
+// write-before-compress gate. The preset blocks are read LIVE from the host's
+// own preset library (hostRoot/dsh-web-app/presets/*.patch.yml) so they always
+// match the installed host version (never a stale shipped template). Each
+// block is a byte copy of the host preset except the compaction-basic row.
+// Idempotent: the generated section is bounded by markers; a re-install
+// replaces the section (refreshing to the current host presets) without
+// touching the owner's other profile content.
+function applyP5Shadow(profileDir) {
+  const hostRoot = findHostDeepseekAi();
+  if (!hostRoot) {
+    console.log("P5: no host-tree @deepseek-ai found — skipping the P5 shadow (the host default engine stays).");
+    return;
+  }
+  const presetsDir = path.join(hostRoot, "dsh-web-app", "presets");
+  let presetFiles;
+  try { presetFiles = fs.readdirSync(presetsDir).filter((f) => f.endsWith(".patch.yml")).sort(); }
+  catch { console.log("P5: no host preset library at " + presetsDir + " — skipping the P5 shadow."); return; }
+  const P5_NAME = "name: '@stennyc/dsh-supercompress/engine'";
+  const P5_KEYS = ["auto: true", "thresholdRatio: 0.95", "headroomTokens: 32768", "retainRatio: 0.2", "liveUserTrim: false", "maxTokens: 65536"];
+  const blocks = [];
+  for (const f of presetFiles) {
+    const raw = fs.readFileSync(path.join(presetsDir, f), "utf8").split("\n");
+    // the preset block starts at the first top-level `- id: preset-` item (the
+    // library file is `- insert:` + one preset block); dedent by that item's
+    // leading spaces to make it a top-level profile block.
+    const start = raw.findIndex((l) => /^\s*- id: preset-/.test(l));
+    if (start < 0) { console.log("P5: " + f + " has no preset block — skipped."); continue; }
+    const indent = raw[start].length - raw[start].trimStart().length;
+    const blockLines = raw.slice(start).map((l) => (l.startsWith(" ".repeat(indent)) ? l.slice(indent) : l));
+    // apply P5 to the compaction-basic row: the `name:` line right after the
+    // `- id: compaction-basic` item -> the supercompress engine + the P5 keys.
+    const out = [];
+    for (let i = 0; i < blockLines.length; i++) {
+      out.push(blockLines[i]);
+      if (blockLines[i].trim() === "- id: compaction-basic" && i + 1 < blockLines.length &&
+          blockLines[i + 1].trim().startsWith("name: '@deepseek-ai/dsh-compaction-basic'")) {
+        const pad = " ".repeat(blockLines[i + 1].length - blockLines[i + 1].trimStart().length);
+        out.push(pad + P5_NAME);
+        out.push(pad + "config:");
+        for (const k of P5_KEYS) out.push(pad + "  " + k);
+        i++; // skip the original host name line (replaced above)
+      }
+    }
+    blocks.push(out.join("\n"));
+  }
+  if (blocks.length === 0) { console.log("P5: no preset blocks found — skipping."); return; }
+  const section =
+    "\n# >>> dsh-supercompress P5 shadow (auto at install, owner ruling 2026-12-01):\n" +
+    "# every host agent preset's compaction-basic -> the supercompress engine\n" +
+    "# (0-LLM ledger summarizer + the P0 write-before-compress gate). Read live from the\n" +
+    "# host preset library (" + presetsDir + "), so it tracks the installed host version.\n" +
+    "# Re-run the installer to refresh. Reversible: delete this marked section + engine restart.\n" +
+    "# >>> generated blocks >>>\n" +
+    blocks.join("\n") + "\n" +
+    "# <<< generated blocks <<<\n" +
+    "# <<< dsh-supercompress P5 shadow\n";
+  const patch = path.join(profileDir, "cordis.patch.yml");
+  let cur = "";
+  try { cur = fs.readFileSync(patch, "utf8"); } catch { cur = ""; }
+  const OPEN = "# >>> dsh-supercompress P5 shadow";
+  const CLOSE = "# <<< dsh-supercompress P5 shadow";
+  const oi = cur.indexOf(OPEN), ci = cur.indexOf(CLOSE);
+  if (oi >= 0 && ci >= oi) cur = cur.slice(0, oi) + cur.slice(ci + CLOSE.length).replace(/\n{2,}$/, "\n"); // drop the old section
+  if (!cur.endsWith("\n")) cur += "\n";
+  fs.writeFileSync(patch, cur + section + "\n");
+  console.log("P5: shadowed " + blocks.length + " preset(s) (" + presetFiles.join(", ") + ") in " + patch);
 }
 
 async function main() {
@@ -189,6 +269,11 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
       console.log("next: on a dsh-Go host run (one command per package):");
       for (const [, dir] of jobs) console.log("  dsh plugin --profile <your-app-profile> add " + path.join(DEST, dir));
     }
+    // P5 engine takeover (auto, owner ruling 2026-12-01: 桥 + P5 影子都自动).
+    // Shadow every host agent preset's compaction-basic onto the supercompress
+    // engine, read live from the host's own preset library (tracks the host
+    // version). No-op if the host root / preset library is absent.
+    if (!process.env.DSH_SC_NO_P5) applyP5Shadow(path.join(DSH_HOME, "profiles", "web"));
   } else {
     console.log("");
     console.log("next: add the directory as a file: dependency in your DSH profile's package.json (pnpm add <path>), or on a dsh-Go host: dsh plugin --profile <your-app-profile> add <path>");
