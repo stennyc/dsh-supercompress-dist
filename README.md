@@ -91,6 +91,40 @@ swept: removing the data plane is a larger refactor (extract `Window` /
 `EstTokens` / `Segment` into their own file + rewrite the dozen test setups),
 deliberately **not** part of the clean sweep.
 
+## The two-store tier model (why "P0-only" and "P1/P2" coexist)
+
+The data plane is **two stores with different on-disk tier behavior** — the
+source of the "P0-only vs P1/P2" confusion (verified against live sessions:
+the main ledger held `P0/P1/P2 = 117/388/40` for one session; its model
+sidecar was all-P0 for its model segments).
+
+| store | file | on-disk tier | P1 / P2 |
+|---|---|---|---|
+| main shard / compact ledger | `<sid>.jsonl` | **P0 / P1 / P2** | P2 is **durable on disk** — a `demote` (`SetTier`) rewrites the row |
+| model sidecar — model-segment rows | `<sid>.model.jsonl` | **P0 floor** (persist-then-refine) | P1/P2 are **in-memory only** for the model segments — the on-disk byte stays P0 ("never re-tier on replay", the scdata locked invariant) |
+| model sidecar — digest-ref rows | `<sid>.model.jsonl` | the row's own tier | a **separate row kind** (the digest backfill / `sc_digest` face), written via a different path — these MAY carry P1/P2 on disk |
+
+- The persist-then-refine invariant (`model_store.go`): at ingest the
+  **model-segment** disk row is always written `tier="P0"` (`diskSeg.Tier =
+  "P0"`, "the byte contract stays P0"). The caller's refined P1/P2 tier is
+  the **runtime** truth (the `tag` cmd's `SetTier` on the main-shard handle);
+  the sidecar row's in-memory `Tier` mirrors it, but the on-disk byte stays
+  P0, so a cold restart replays to the P0 floor. `ModelStore.SetTier` mutates
+  the in-memory tier only (no disk write) — that is what keeps the byte
+  contract P0.
+- The `demote` (the wash / a 50-band pre-step) acts on the **main-shard**
+  tier durably: `ShardStore.SetTier` delegates the P0-demotion to the shard's
+  durable re-write **first** (the ⑨ demotion-face fix: the legacy order
+  mutated memory before delegating, so the shard's own idempotence check
+  short-circuited the durable re-write and a cold restart's replay restored
+  the on-disk P0 — the demotion was lost). It never rewrites the model
+  sidecar's P0 model-segment anchor.
+
+So "P0-only" (the model-sidecar **model-segment** disk floor) and "P1/P2
+exist" (the main-shard on-disk tier + the sidecar's in-memory refinement, and
+the digest-ref rows) are **both true at once** — they refer to different
+stores / different layers / different row kinds.
+
 ## The dshgo variant (the dsh-go app-native format, 0.2.6-dshgo)
 
 The phone build can also ship in the **dsh-go app's native plugin format**
