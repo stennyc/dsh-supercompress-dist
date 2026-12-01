@@ -211,6 +211,71 @@ if [ "$PHONE" = "1" ]; then
     fi
   fi
 fi
+# ── P5 engine takeover (auto, owner ruling 2026-12-01: 桥 + P5 影子都自动) ───
+# Shadow every host agent preset's compaction-basic row onto the supercompress
+# engine, reading the preset blocks LIVE from the host's own preset library
+# (hostRoot/dsh-web-app/presets/*.patch.yml) so they track the installed host
+# version (never a stale shipped template). Idempotent: the generated section
+# is bounded by markers; a re-install refreshes it without touching the owner's
+# other profile content. Opt-out: DSH_SC_NO_P5=1. (Shell twin of the
+# install-node.mjs applyP5Shadow — same markers, same P5 keys.)
+if [ "$PHONE" = "1" ] && [ -z "$DSH_SC_NO_P5" ] && command -v node >/dev/null 2>&1; then
+  DSH_HOME="$DSH_HOME" node - <<'P5'
+const fs = require("fs"), path = require("path");
+const exists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const cands = ["/opt/dsh/node_modules/@deepseek-ai"];
+try { const m = fs.readFileSync("/usr/local/bin/dsh", "utf8").match(/(\/[^\s"]*node_modules\/@deepseek-ai)\/dsh\//); if (m) cands.push(m[1]); } catch {}
+const hostRoot = cands.find(exists);
+if (!hostRoot) { console.log("P5: no host-tree @deepseek-ai found — skipping the P5 shadow (the host default engine stays)."); process.exit(0); }
+const presetsDir = path.join(hostRoot, "dsh-web-app", "presets");
+let files;
+try { files = fs.readdirSync(presetsDir).filter((f) => f.endsWith(".patch.yml")).sort(); }
+catch { console.log("P5: no host preset library at " + presetsDir + " — skipping the P5 shadow."); process.exit(0); }
+const P5_NAME = "name: '@stennyc/dsh-supercompress/engine'";
+const P5_KEYS = ["auto: true", "thresholdRatio: 0.95", "headroomTokens: 32768", "retainRatio: 0.2", "liveUserTrim: false", "maxTokens: 65536"];
+const blocks = [];
+for (const f of files) {
+  const raw = fs.readFileSync(path.join(presetsDir, f), "utf8").split("\n");
+  const start = raw.findIndex((l) => /^\s*- id: preset-/.test(l));
+  if (start < 0) continue;
+  const ind = raw[start].length - raw[start].trimStart().length;
+  const bl = raw.slice(start).map((l) => (l.startsWith(" ".repeat(ind)) ? l.slice(ind) : l));
+  const out = [];
+  for (let i = 0; i < bl.length; i++) {
+    out.push(bl[i]);
+    if (bl[i].trim() === "- id: compaction-basic" && i + 1 < bl.length &&
+        bl[i + 1].trim().startsWith("name: '@deepseek-ai/dsh-compaction-basic'")) {
+      const pad = " ".repeat(bl[i + 1].length - bl[i + 1].trimStart().length);
+      out.push(pad + P5_NAME, pad + "config:");
+      for (const k of P5_KEYS) out.push(pad + "  " + k);
+      i++;
+    }
+  }
+  blocks.push(out.join("\n"));
+}
+if (blocks.length === 0) { console.log("P5: no preset blocks found — skipping."); process.exit(0); }
+const section =
+  "\n# >>> dsh-supercompress P5 shadow (auto at install, owner ruling 2026-12-01):\n" +
+  "# every host agent preset's compaction-basic -> the supercompress engine\n" +
+  "# (0-LLM ledger summarizer + the P0 write-before-compress gate). Read live from the\n" +
+  "# host preset library (" + presetsDir + "), so it tracks the installed host version.\n" +
+  "# Re-run the installer to refresh. Reversible: delete this marked section + engine restart.\n" +
+  "# >>> generated blocks >>>\n" +
+  blocks.join("\n") + "\n" +
+  "# <<< generated blocks <<<\n" +
+  "# <<< dsh-supercompress P5 shadow\n";
+const patch = path.join(process.env.DSH_HOME, "profiles", "web", "cordis.patch.yml");
+let cur = "";
+try { cur = fs.readFileSync(patch, "utf8"); } catch {}
+const OPEN = "# >>> dsh-supercompress P5 shadow", CLOSE = "# <<< dsh-supercompress P5 shadow";
+const oi = cur.indexOf(OPEN), ci = cur.indexOf(CLOSE);
+if (oi >= 0 && ci >= oi) cur = cur.slice(0, oi) + cur.slice(ci + CLOSE.length).replace(/\n{2,}$/, "\n");
+if (!cur.endsWith("\n")) cur += "\n";
+fs.mkdirSync(path.dirname(patch), { recursive: true });
+fs.writeFileSync(patch, cur + section + "\n");
+console.log("P5: shadowed " + blocks.length + " preset(s) (" + files.join(", ") + ") in " + patch);
+P5
+fi
 if [ "$VARIANT" = "rc1host" ]; then
   echo ""
   echo "variant note: this is the RC1HOST build (the rc.1 host generation). The LLM + tokenMeter"
