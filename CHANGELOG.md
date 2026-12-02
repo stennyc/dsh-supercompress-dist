@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.16 — 2026-12-02 (the 50% band host-side P1/P2 eviction seam; published on the releases branch)
+
+Owner 2026-12-02 "window-cooling alignment": the P5 50% band **NOW evicts P1/P2
+from the HOST context window** (the `_evictHostP1P2` seam — a 0-LLM deterministic
+landmark-stub fold), cooling the host window at the 50% band instead of deferring
+to the 70% LLM band / 90% handoff / host backstop. `selectCompactableRange`
+(retain-tail + the `first` p-anchor protection) selects the P1/P2 span; a head +
+砍中间 marker + tail stub points to the durable data-plane ledger (the `sc_drill`
+point-fetch recall); `backfillCompressedPage` replaces the span in-place (the
+system node0 + the retain-tail survive, red lines 1/2/7). The 50% band
+(`_bandDistillLedger`) now returns the host `CompactionResult` (`band: 50-evict`),
+no longer always-null (supersedes the 2026-11-30 "50% band returns null" ruling).
+**SHELL-ONLY** change (`engine-core.js` + the 50% band wiring + the tests, dev-tree
+`2403cdf`) — the Go daemon is UNCHANGED, so the 4 scd binaries are REUSED from
+0.2.15 (byte-identical, `releases/scd-*` untouched). The live verification:
+`ledger-audit.jsonl` `c-band-50-evict` — the 50% band evicted 229 turns from the
+host window (0-LLM, 134663 tokens freed). Everything else inherits 0.2.15.
+
 ## 0.2.15 — 2026-12-02 (the P1/P2 eviction band 50% + the P0 north-star late eviction; published on the releases branch)
 
 Owner 2026-12-02 ruling (the "cool-window" eviction design): the P1/P2 tier
