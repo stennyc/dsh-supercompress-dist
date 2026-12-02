@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.22 — 2026-12-02 (corrected the 7 wrong "rc1host/rc.1 = no LLM" generation claims; published on the releases branch)
+
+Owner 2026-12-02: the owner verified that the rc.1 phone host DOES expose a
+live LLM (the dsh-llm runtime + a configured provider, e.g. agnes via
+`api.riway30.com`; a 1-token real call returned 200 + 80 tokens). So the LLM
+faces make REAL calls on this host — they are NOT "floor-only on rc1host".
+The floor (the 0-LLM deterministic fallback) is a RUNTIME condition (the host
+LLM transiently unavailable / no resolvable route / the llm token not
+registered), NOT a generation limit (the rc.1 host ships dsh-llm +
+dsh-token-meter, see llm-guard.js).
+
+Corrected the 7 wrong-claim sites (COMMENT + TOOL-DESCRIPTION ONLY — zero
+behavior change; the 4 scd binaries are UNCHANGED, REUSED from 0.2.17):
+
+1. `engine-bare.js` (3 sites): "rc.1 floor: no tokenMeter/llm DI tokens" ->
+   "token-absent floor (a runtime condition, NOT a generation guarantee)".
+2. `bundle.js` (3 comments + the `sc_drill` [route-d] tool description): "the
+   rc1host host generation" was listed as a floor cause; reworded to "a
+   transient miss / no resolvable route / the host did not register the llm
+   token — NOT a generation guarantee; a host may have a live LLM".
+3. `compaction.js` (1 site): the bare engine's 0-LLM summarizer is a runtime
+   fail-open floor, not a generation limit.
+
+The dev-tree source is `32f70a8`. Everything else inherits 0.2.21.
+
 ## 0.2.21 — 2026-12-02 (the 2 dead ledger-face params off the card; published on the releases branch)
 
 Owner 2026-12-02, the `Ledger checkpoint every 有这个功能？` question: the
