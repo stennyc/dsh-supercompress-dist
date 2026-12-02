@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.19 — 2026-12-02 (the 压缩台账 actually captures the 50% band's evictions + writes the per-session path; published on the releases branch)
+
+Owner 2026-12-02 follow-up: the 压缩台账 panel showed 无 even after the 50%
+band fired. Two gaps:
+
+1. **(A) The 50% band's host-window evictions never fed the compact
+   ledger.** The `_evictHostP1P2` seam (the 50% band) backfilled the 砍中间
+   stub into the host window + the original went to the data-plane ledger
+   (sc_drill recall), but the compact.json host-consumer face only staged
+   the data-plane distill's evictions (`dist.evicted`), which had none (the
+   data-plane ledger was under capacity). Now `_evictHostP1P2`
+   (engine-core.js) stages the evicted span's deterministic 砍中间 stub into
+   the per-conversation compact.json via
+   `client.compactLedger("append", { text, session })` after the backfill
+   (0-LLM, fail-open).
+2. **(B) The compact-ledger session key was empty.** The compaction gate's
+   `session/event` session has no `.id`, so `compactLedgerStage` wrote the
+   legacy GLOBAL `session.jsonl.compact.json` (which the ctx panel does NOT
+   read). Now the shell tracks `activeSessionKey` from the `session/created`
+   handler (whose session carries the host `.id`) and passes it as the
+   `sessionKeyOverride` to `compactLedgerStage`, so it writes
+   `sessions/<sid>.jsonl.compact.json` (the per-conversation path the ctx
+   panel reads).
+
+SHELL-ONLY (bundle.js + engine-core.js) — the Go daemon is UNCHANGED, so
+the 4 scd binaries are REUSED from 0.2.17 (the per-session compact ledger,
+byte-identical). The panel pkg versions are unchanged (native 0.3.1, ledger
+0.1.1, published on 0.2.17). The dev-tree source is `673aaa6`. Everything
+else inherits 0.2.18.
+
 ## 0.2.18 — 2026-12-02 (the 起居郎 settings-card cleanup; published on the releases branch)
 
 Owner 2026-12-02, on the app-native 起居郎 settings page (the 4 asks):
