@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.23 — 2026-12-02 (the README rc1host empirical footnote + the build now ships the current README; published on the releases branch)
+
+Owner 2026-12-02: added the 2026-12-02 ledger LLM-trace empirical footnote to
+the README's rc1host section — the owner verified on the current rc.1 phone
+proot (with dsh-supercompress 0.2.22) that one active session's data-plane
+ledger holds **4383 `provenance:model` rows** + **3965 `digest_ref:pre40` LLM
+digests** (natural-language key-fact summaries from the 40% pre-digest face)
++ a cache-keeper heartbeat that actually called the LLM (a `beat` with
+`ok:true`, streaming chunks `block-start / reasoning-delta / usage /
+finish:max-tokens`). The LLM faces are decisively live on this host; the
+deterministic floor is only the transient-miss fallback.
+
+**Build fix (also this release):** the dist build was copying the README from
+the frozen 0.2.9 base (`$B/README.md`), so the "rc.1 ⇒ no LLM is not a hard
+rule" correction had never actually shipped in any tarball. The build now
+copies the CURRENT dist-repo `README.md` (`$DISTDIR/README.md`), so the
+README in the tarball tracks the dist repo.
+
+NO shell/Go change — the 4 scd binaries are UNCHANGED (REUSED from 0.2.17,
+byte-identical) + the shell is the 0.2.22 shell (the 7 wrong-claim
+corrections). The dev-tree source is `c413773` (the README commit).
+Everything else inherits 0.2.22.
+
 ## 0.2.22 — 2026-12-02 (corrected the 7 wrong "rc1host/rc.1 = no LLM" generation claims; published on the releases branch)
 
 Owner 2026-12-02: the owner verified that the rc.1 phone host DOES expose a
