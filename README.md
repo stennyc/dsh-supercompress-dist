@@ -54,6 +54,17 @@ this table described the rc.1 build as "LLM faces run their coded
 deterministic floor"; that assumed rc.1 hosts never expose `ctx.llm`, which a
 phone host with an LLM provider does not hold.)
 
+> **2026-12-02 re-verification (owner, on the current rc.1 phone proot with
+> `dsh-supercompress` 0.2.22):** the data-plane ledger of one active session
+> holds **4383 `provenance:model` rows** and **3965 `digest_ref:pre40` LLM
+> digests** (natural-language key-fact summaries from the 40% pre-digest face
+> — e.g. "Cloning failed; need to verify repository existence"), plus a
+> cache-keeper heartbeat that actually called the LLM (a `beat` with
+> `ok:true`, streaming chunks `block-start / reasoning-delta / usage /
+> finish:max-tokens`). The LLM faces are decisively live on this host; the
+> deterministic floor is only the transient-miss fallback, never a
+> generation limit.
+
 | variant | filename marker | host generation | feature set |
 |---|---|---|---|
 | `full` | `dsh-supercompress-<v>-full-<plat>.tar.gz` | rc.5+ | every face active (window compaction + LLM digest/tiering/rerank + all data-plane) |
