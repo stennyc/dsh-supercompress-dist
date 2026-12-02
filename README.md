@@ -125,6 +125,37 @@ exist" (the main-shard on-disk tier + the sidecar's in-memory refinement, and
 the digest-ref rows) are **both true at once** — they refer to different
 stores / different layers / different row kinds.
 
+## The eviction waterlines (the cool-window design, 0.2.15)
+
+The data-plane distill runs on every host compaction and evicts **by tier, at
+a waterline of the ledger capacity** (`cap = contextWindow × capacityRatio`,
+default 0.5 → half the host window). The waterlines are **fixed on the Go
+4-band system (40/50/70/90) — no new waterline is introduced** (owner ruling
+2026-12-02). The design intent: eviction is the "context-window cooling" leg —
+evict EARLY so the window stays small and cheap (even a prefix-cache READ
+token is billed, just cheaper), the evicted segments fold to **recallable
+砍中间 stubs** in the compact ledger (the `c#N` blocks, the `sc_drill`
+point-fetch / the 90-handoff re-inject), so the detail is re-fetchable.
+
+| waterline | tier evicted | semantics | why |
+|---|---|---|---|
+| **50%** | P2 → P1 (earliest-seq first) | the **cool-window** leg | P1/P2 are process state / intermediate reasoning — evicting them early keeps the window small (low cost). The evicted stubs are recallable, and P1/P2 are not the model's "north star", so no direction loss. |
+| **90%** | P0 (earliest-seq, non-structural) | the **P0 north-star** leg | P0 is the model's "north star" (the user instructions / goal / decisions the model orients on every step). Evicting P0 EARLY risked the model **losing direction** (the P0 folds to a 砍中间 stub, but the model must actively recall it to get the context back). So P0 stays resident until the window is TRULY over-pressured (90%). |
+| **90% (R3 escape-hatch)** | P0-only, gated on the endpoint degrade-streak ≥ 3 + the cooldown | the **handoff lifeline** leg | the P0-only safety net when the host LLM endpoint is persistently degraded: it evicts the pending non-structural P0 down to the 90% line (a redundant safety net AT the 90% P0 band — the normal 90% band already evicts P0 there; R3 adds the resend-storm cooldown so the degrade-storm does not re-release the P0 in a tight loop). |
+
+So the P1/P2 evict **early (50%, the cool-window leg)** and the P0 evicts
+**late (90%, the north-star leg)** — the two legs are deliberately asymmetric
+because their cost-of-loss is asymmetric (P1/P2 = process state, recallable,
+no direction loss; P0 = the north star, direction-critical). All three
+waterlines sit on existing Go 4-band lines — no new waterline.
+
+The structural P0 floor (the `goal` / the `ledger` tail) is **never evicted**
+even at the 90% band (the 90% band only opens the user-instruction P0,
+`kind=segment`; the goal/ledger tail stays pinned). And the push-cap fallback
+(P0 resident set ≤ 15% usable) is the last-resort P0 exit when the bands
+evicted nothing. 宁漏勿错: an eviction miss degrades exactly like an LLM
+miss — the 砍中间 stub is always populated, never dropped, never blocked.
+
 ## The dshgo variant (the dsh-go app-native format, 0.2.6-dshgo)
 
 The phone build can also ship in the **dsh-go app's native plugin format**

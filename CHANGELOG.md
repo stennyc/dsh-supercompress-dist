@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.2.15 — 2026-12-02 (the P1/P2 eviction band 50% + the P0 north-star late eviction; published on the releases branch)
+
+Owner 2026-12-02 ruling (the "cool-window" eviction design): the P1/P2 tier
+band moves **75%/65% → 50%** (reusing the Go 4-band system 40/50/70/90, NOT a
+new waterline; the 90% P0 overflow band is kept; the 50% band is no_gate =
+evict P2/P1 at the 50% waterline). P1/P2 are process state — evict EARLY to
+keep the window small (even a prefix-cache READ token is billed), the evicted
+segments fold to recallable 砍中间 stubs in the compact ledger.
+
+The **P0 north-star late eviction**: the R3 escape-hatch pressure line
+(ForceRatio) was a stale 0.75 orphan waterline (tied to the retired 75% gate
+band). P0 is the model's "north star" (the user instructions / goal /
+decisions) — evicting P0 EARLY risked the model **losing direction** (the P0
+folds to a 砍中间 stub, but the model must actively recall it). So P0 stays
+resident until the window is TRULY over-pressured: **ForceRatio 0.75 → 0.90**
+(AT the 90% P0 超压 band). The R3 escape-hatch is now a redundant safety net
+AT the 90% line (the normal 90% band already evicts P0 there; R3 adds the
+resend-storm cooldown). All three waterlines (50% P1/P2, 90% P0, 90% R3) sit
+on existing Go 4-band lines — no new waterline.
+
+Also: the **ctx panel P1 count fix** — the `readScLedger` tier counts + the
+账本 segment count included the `digest-ref` apply-key marker rows (the Go
+Replay `continue`s them, they are NOT live segments): the panel showed P1
+2471 but the store only had ~320 live P1 (the 2351-marker bloat). Now the
+tier counts + the 账本 segment count are honest.
+
+The **head80 → 砍中间 landmark doc retirement**: the head80 (single-end
+80-char prefix) was retired in 0.2.8 (the dual-end 砍中间 landmark
+`head24…（中省略）…tail24` via `store.landmarkStub`), but many code comments +
+the model-facing tool descriptions still said "head80" as the eviction
+placeholder. This sweep updates the eviction-placeholder "head80" references
+to "砍中间 landmark" across the Go code + the shell JS (the LEGACY mentions —
+"pre-0.2.8 rows may carry the legacy head80 stub" / the "head80-everywhere"
+owner-ruling name — are kept). Documentation-only: no functional change.
+
+The 4 scd binaries are REBUILT (the 50% P1/P2 band + the ForceRatio 0.90).
+Everything else inherits 0.2.14.
+
 ## 0.2.9 — 2026-12-01 (the retrospective cleanup; published on the releases branch)
 
 The 2026-12-01 global retrospective. Two **recall data-plane correctness bugs**
