@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.18 — 2026-12-02 (the 起居郎 settings-card cleanup; published on the releases branch)
+
+Owner 2026-12-02, on the app-native 起居郎 settings page (the 4 asks):
+
+1. **Why the waterline (band) toggles looked OFF by default.** The
+   `enableBand90/70/50/40` schema fields had NO `.default()`, so the card
+   rendered the untouched/undefined field as OFF — misleading, because the
+   engine actually runs ALL-ENABLED when a field is untouched. They now gain
+   `.default(true)`, so the card shows ON (matching the engine's all-enabled
+   module default).
+2. **The thresholds are grouped under their band gates.** `t90` now follows
+   `enableBand90`, `t70` follows `enableBand70`, etc. (was the four `t*`
+   fields up top, then the four `enableBand*` — now each threshold sits
+   under its gate).
+3. **The 2 deprecated settings are off the card.** `capacityTokens`
+   (superseded by `capacityRatio`) + `enableTiering` (superseded by
+   `enable40PreDigest`) are removed from the card. Their row-config read
+   paths stay in the logic (old rows still load; the engine reads `config`
+   directly), so back-compat holds.
+4. **中/EN descriptions added** to every `t*` + `enableBand*` field (they
+   had none, so the card showed no help text).
+
+SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4
+scd binaries are REUSED from 0.2.17 (the per-session compact ledger,
+byte-identical). The panel pkg versions are unchanged (native 0.3.1,
+ledger 0.1.1, published on 0.2.17). The dev-tree source is `0afc072`.
+Everything else inherits 0.2.17.
+
 ## 0.2.17 — 2026-12-02 (the 压缩台账 per-conversation + the 账本 P1 marker-exclusion; published on the releases branch)
 
 Owner 2026-12-02 window-cooling follow-up (two panel data bugs, both on the
