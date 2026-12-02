@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.17 — 2026-12-02 (the 压缩台账 per-conversation + the 账本 P1 marker-exclusion; published on the releases branch)
+
+Owner 2026-12-02 window-cooling follow-up (two panel data bugs, both on the
+phone ctx / 账本 panels):
+
+1. **The 压缩台账 is now per-conversation.** The compact.json sidecar was the
+   LEGACY GLOBAL `session.jsonl.compact.json` (one per daemon, shared across
+   every session — so the ctx panel's per-session read always found nothing
+   and showed empty). The Go daemon now keys the compact ledger by session
+   (`st.compactLedgers` map + the `CLSession` payload field; the shell
+   `compactLedgerStage` passes the session) and writes
+   `sessions/<sid>.jsonl.compact.json` (the `ShardStore.
+   CompactLedgerPathForSession` splitext single-source, matching the ctx
+   panel's per-session read). An empty session keeps the legacy global
+   sidecar (backward compat). The 4 scd binaries are REBUILT (this change).
+2. **The 账本 panel P1 count is no longer inflated.** `ledger.js` counted
+   EVERY row with a tier, including the 3234 `digest-ref` apply-key marker
+   rows (so P1 read 3599 instead of the 365 real segments). It now counts
+   only `kind === "segment"` rows, aligning with the 0.2.15 ctx panel P1
+   count fix.
+
+The panel pkg versions bump: **native 0.3.0 → 0.3.1** (the ctx.js
+`sessions/<sid>.jsonl.compact.json` path fix) + **ledger 0.1.0 → 0.1.1**
+(the ledger.js P1 marker-exclusion). The dev-tree source is `8a13e1c`.
+Everything else inherits 0.2.16.
+
 ## 0.2.16 — 2026-12-02 (the 50% band host-side P1/P2 eviction seam; published on the releases branch)
 
 Owner 2026-12-02 "window-cooling alignment": the P5 50% band **NOW evicts P1/P2
