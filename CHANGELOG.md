@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.25 — 2026-12-02 (FIXED the broken sc_drill + optimized the sc_drill/sc_digest guidance prompts; published on the releases branch)
+
+Owner 2026-12-02: the owner asked to actually TRIGGER the sid-recall channel
+(`sc_drill`). Doing so exposed a real bug: `sc_drill` threw
+`writeAuditMarker is not defined` — `bundle.js` called `writeAuditMarker`
+(the sc_drill audit marker, line 811) but its `ipc.js` import never listed it,
+so the call was undefined. The bug sat unnoticed because `sc_drill` had **0
+real calls** across all sessions (verified by scanning every DSH session log
+for `sc_drill` tool_calls → none).
+
+(1) FIX: added `writeAuditMarker` to `bundle.js`'s `ipc.js` import (it is
+exported by `ipc.js:318`).
+(2) GUIDANCE PROMPT OPTIMIZATION: rewrote the `sc_drill` + `sc_digest` tool
+descriptions to be scannable — a concrete USE-WHEN trigger (a truncated
+checkpoint row + a need for the complete original), an explicit LOCATOR
+PRIORITY (`c_index` most common > `sha16` most precise > `text` last-resort),
+a tight DO-NOT, and streamlined [route-d] blocks. The drill/digest LOGIC is
+unchanged. The Go daemon is UNCHANGED — the 4 scd binaries are REUSED from
+0.2.17, byte-identical. Dev-tree source is `46ccf15`. Everything else
+inherits 0.2.24.
+
 ## 0.2.24 — 2026-12-02 (the dshgo variant README gains the LLM-live empirical note; published on the releases branch)
 
 Owner 2026-12-02: the dshgo overlay README (the rc.1 phone-host variant doc)
