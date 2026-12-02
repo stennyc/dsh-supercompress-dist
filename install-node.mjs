@@ -236,8 +236,8 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
     // its own bare-name package so the ui.json plugins.seats toggle can address
     // the 账本 panel alone (owner 2026-12-01 split). The registration loop below
     // wires every job into the web profile.
-    jobs.push(["dsh-supercompress-dshgo-native-0.3.0.tar.gz", "dsh-supercompress-dshgo-native-0.3.0"]);
-    jobs.push(["dsh-supercompress-dshgo-ledger-0.1.0.tar.gz", "dsh-supercompress-dshgo-ledger-0.1.0"]);
+    jobs.push(["dsh-supercompress-dshgo-native-0.3.2.tar.gz", "dsh-supercompress-dshgo-native-0.3.2"]);
+    jobs.push(["dsh-supercompress-dshgo-ledger-0.1.2.tar.gz", "dsh-supercompress-dshgo-ledger-0.1.2"]);
   }
 
   for (const [file, dir] of jobs) {
