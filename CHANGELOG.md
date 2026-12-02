@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.20 — 2026-12-02 (the 起居郎 settings-card round 2; published on the releases branch)
+
+Owner 2026-12-02, second pass on the app-native 起居郎 settings page:
+
+1. **The RETIRED item is off the card.** `enableLedger` (the B-tier
+   bare-engine zero-consumption dead knob, retired 2026-11-24) is removed
+   from the schema (its row-config read path stays in the logic as a
+   harmless no-op). The client.js web card already hid it; the app-native
+   card is schema-driven, so it came off by removing the schema field.
+2. **`ledgerGoal` (the 台账 goal) gained a 中/EN description** (the pinned
+   top-level goal the ledger instruction face books under; it had none).
+3. **`ckProviders` (the prefix-cache keepalive provider route keys) gained a
+   中/EN description** (EMPTY = the face is inert; it had none).
+
+SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4
+scd binaries are REUSED from 0.2.17 (the per-session compact ledger,
+byte-identical). The dev-tree source is `036f5bd`. Everything else inherits
+0.2.19.
+
 ## 0.2.19 — 2026-12-02 (the 压缩台账 actually captures the 50% band's evictions + writes the per-session path; published on the releases branch)
 
 Owner 2026-12-02 follow-up: the 压缩台账 panel showed 无 even after the 50%

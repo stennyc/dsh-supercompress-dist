@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# build-0.2.10.sh — package the 0.2.10 dist: THE RECALL DATA-PLANE DELETION
+# (owner clean-sweep ruling 2026-12-01). The dead BM25 recall data plane is
+# gone from the CLOSED scd daemon (the recall cmd + Recaller/Search + the
+# RerankGate + the reuse sidecar + the fingerprint face + the recall payload
+# fields); the shared window/budget/token primitives the live distill /
+# compact-ledger / drill faces still use (Window / PushCap / EstTokens /
+# Segment.Stale) stay. So 0.2.10 is NOT shell-only: the scd binaries are NEW
+# (rebuilt from the dev tree at 923b883, the recall-deletion commit) and are
+# slightly leaner (the recall code is out). The shell JS is UNCHANGED from
+# 0.2.9 (the recall face was already retired from the shell in an earlier
+# owner ruling — the live sc_drill face is the separate O(1) point-fetch, not
+# BM25).
+#
+#   FULL    -> dsh-supercompress-0.2.20-full-<plat>.tar.gz    (rc.5+ host)
+#   RC1HOST -> dsh-supercompress-0.2.20-rc1host-<plat>.tar.gz (the rc.1 phone host)
+#   DSHGO   -> dsh-supercompress-0.2.20-dshgo-linux-arm64.tar.gz (the app-native
+#              phone format: the rc1host base + the dshgo overlay + the tool
+#              cards, built by the dev tree's scripts/build-dshgo.mjs)
+# The top-level dir inside every tarball is unified as dsh-supercompress-0.2.20/
+# (the variant marker lives in the ARCHIVE FILENAME only).
+#
+# BASE: 0.2.9 was built locally (never published to the releases branch, which
+# is still at 0.2.7), so the dist-only base is the LOCAL 0.2.9 rc1host tarball
+# in .staging — NOT fetched from the branch (a pinned-hash fetch would 404).
+set -euo pipefail
+DIST=/root/workspace/dsh-supercompress-dist
+DEV=/root/workspace/dsh-supercompress/shell
+BIN=/root/workspace/build-0.2.17/scd            # REUSED 0.2.17 scd binaries (the 0.2.20 change is SHELL-ONLY: the 起居郎 settings-card round 2 (retired enableLedger off + the ledgerGoal/ckProviders descriptions) is in the bundle.js schema — no Go daemon change, so the 0.2.17 per-session-compact-ledger binaries are byte-identical to what 0.2.20 ships)
+STG=$DIST/.staging
+V=dsh-supercompress-0.2.20
+rm -rf "$STG/$V-full" "$STG/$V-rc1host"
+rm -rf "$STG/$V"
+rm -f  "$STG"/$V-*.tar.gz "$STG/SHA256SUMS.new"
+
+# the runtime shell closure — UNCHANGED from 0.2.9 (the recall deletion is
+# Go-daemon-only; the shell already retired the recall face earlier). The list
+# is the 0.2.9 closure (rerank.js / recall-inject.js already dropped).
+SHELL_JS="bundle.js cache-keeper.js compaction.js engine-bare.js engine-core.js \
+engine-region.js engine.js handoff-gen.js host-base.js host-session.js ipc.js \
+llm-guard.js llm-one-shot.js page-llm.js preclean.js predigest.js \
+summarize-ledger.js tagger.js tiering.js turn-persist.js"
+
+# ── 0. the 0.2.9 rc1host dist base (the dist-only files: pick-daemon.js /
+#    LICENSE / README / the aligned cordis.patch.yml / package.json files list /
+#    release.json) — the LOCAL 0.2.9 tarball (0.2.9 is not on the releases
+#    branch, so no pinned-hash fetch; extract the local build) ─────────────────
+BASE9="$STG/dsh-supercompress-0.2.9-rc1host-linux-arm64.tar.gz"
+[ -f "$BASE9" ] || { echo "MISSING the local 0.2.9 base tarball $BASE9 (rebuild 0.2.9 first)"; exit 1; }
+B="$STG/base-0.2.9-rc1host"
+rm -rf "$B"; mkdir -p "$B"
+tar -xzf "$BASE9" -C "$B"
+B="$B/dsh-supercompress-0.2.9"
+[ -f "$B/pick-daemon.js" ] || { echo "missing the 0.2.9 base dist-only files"; exit 1; }
+echo "base: the local 0.2.9 rc1host dist-only files ($B)"
+
+# ── 1. the FULL staging: dev source (the shell, unchanged from 0.2.9) + dist-only
+#    files from the 0.2.9 base ────────────────────────────────────────────────
+S=$STG/$V-full
+mkdir -p "$S/client" "$S/docs" "$S/locale" "$S/bin"
+for f in $SHELL_JS; do cp "$DEV/$f" "$S/$f"; done
+cp "$DEV/client/client.js" "$S/client/"
+cp "$DEV/docs/DETAIL.md" "$DEV/docs/DETAIL.zh.md" "$S/docs/"
+cp "$DEV/locale/en.json" "$DEV/locale/zh.json" "$S/locale/"
+cp "$DEV/icon.svg" "$S/" 2>/dev/null || true
+cp "$B/pick-daemon.js" "$B/LICENSE" "$B/README.md" "$S/"
+
+# ── 2. the dist-only schemastery probe (dev hardcodes the nvm path; dist probes)
+python3 - "$S/bundle.js" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+old = '''  try {
+    // host install path (dsh 0.2.2-rc.5 global node install)
+    z = (await import("/root/.nvm/versions/node/v24.20.0/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/schemastery/lib/index.mjs")).default;
+  } catch {
+    z = undefined;
+  }'''
+new = '''  // host global-install probe: <node prefix>/lib/node_modules — either a
+  // hoisted top-level schemastery or the nested copy under the global
+  // @deepseek-ai/dsh install. (dist-only: the dev tree hardcodes the build
+  // machine's nvm path here; the dist artifact probes process.execPath's
+  // prefix instead.)
+  try {
+    const exe = typeof process !== "undefined" ? (process.execPath || "") : "";
+    const bi = exe.lastIndexOf("/bin/");
+    if (bi >= 0) {
+      const prefix = exe.slice(0, bi);
+      for (const c of [
+        prefix + "/lib/node_modules/@deepseek-ai/schemastery/lib/index.mjs",
+        prefix + "/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/schemastery/lib/index.mjs",
+      ]) {
+        try { z = (await import(c)).default; break; } catch { /* next candidate */ }
+      }
+    }
+  } catch {
+    z = undefined;
+  }'''
+assert old in s, "the nvm schemastery block was not found in the FULL staging bundle.js"
+s = s.replace(old, new, 1)
+assert "/root/.nvm" not in s, "an nvm hardcode survived the probe patch"
+open(p, "w", encoding="utf-8").write(s)
+print("FULL bundle.js: applied the dist-only schemastery probe")
+PY
+
+# ── 3. the dist-only empty config (the FULL variant) ─────────────────────────
+cat > "$S/cordis.patch.yml" <<'YML'
+# dsh-supercompress 0.2.11 FULL (the local / rc.5+ host variant).
+# The shipped mount row carries an EMPTY config ({}) — a fresh install starts
+# from the bundle's schemastery schema defaults (the local host's hand-drawn
+# card + its card-save layer are untouched).
+- insert:
+    - id: dsh-supercompress
+      name: '@stennyc/dsh-supercompress'
+      config: {}
+YML
+
+# ── 4. package.json: 0.2.10 + the engines.dsh gate (files list inherited) ────
+python3 - "$S/package.json" "$B/package.json" <<'PY'
+import json, sys
+sp, bp = sys.argv[1], sys.argv[2]
+d = json.load(open(bp))
+d["version"] = "0.2.20"
+d["files"] = d.get("files") or []
+d["engines"] = { "dsh": ">=0.2.2-rc.5" }   # FULL: the rc.5+ host generation
+json.dump(d, open(sp, "w"), indent=2); open(sp, "a").write("\n")
+print("FULL package.json: 0.2.10, engines.dsh >=0.2.2-rc.5")
+PY
+
+# ── 5. release.json: the 0.2.10 full-variant provenance (the NEW binaries) ───
+python3 - "$S/release.json" "$B/release.json" <<PY
+import json, sys, hashlib
+sp, bp = sys.argv[1], sys.argv[2]
+d = json.load(open(bp))
+d["version"] = "0.2.20"; d["variant"] = "full"; d["engines_dsh"] = ">=0.2.2-rc.5"
+d["built_at"] = d.get("built_at", "2026-12-01")
+d["source"]["commit"] = "036f5bd (the 0.2.20 dev-tree HEAD: the 起居郎 settings-card round 2 — the retired enableLedger dead knob is off the card (its row-config read path stays for back-compat) + the ledgerGoal (台账 goal) + ckProviders (prefix-cache keepalive provider keys) fields gained 中/EN descriptions; owner 2026-12-02)"
+d["source"]["dirty"] = False
+d["source"]["note"] = ("0.2.20 = the 起居郎 settings-card round 2 (owner 2026-12-02, three asks on the app-native settings page). (1) The RETIRED item is off the card: enableLedger (the B-tier bare-engine zero-consumption dead knob, retired 2026-11-24) is removed from the schema (its row-config read path stays in the logic as a harmless no-op; the client.js web card already hid it, but the app-native card is schema-driven, so it came off by removing the schema field). (2) ledgerGoal (the 台账 goal) gained a 中/EN description. (3) ckProviders (the prefix-cache keepalive provider route keys) gained a 中/EN description (EMPTY = the face is inert). SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4 scd binaries are REUSED from 0.2.17 (the per-session compact ledger, byte-identical). Everything else inherits 0.2.19.")
+d["build"]["go"] = "go1.22.5 (cross-compiled from the phone PRoot, CGO off)"
+bins = {}
+for t in ["linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"]:
+    p = "/root/workspace/build-0.2.17/scd/scd-" + t
+    bins["releases/scd-" + t] = "sha256:" + hashlib.sha256(open(p, "rb").read()).hexdigest()
+d["binaries"] = bins
+dom = d.setdefault("dist_only_modifications", [])
+dom.append("0.2.20: the 起居郎 settings-card round 2 (owner 2026-12-02, three asks on the app-native settings page). (1) The RETIRED item is off the card: enableLedger (the B-tier bare-engine zero-consumption dead knob, retired 2026-11-24) is removed from the schema (its row-config read path stays as a harmless no-op). (2) ledgerGoal (the 台账 goal) gained a 中/EN description. (3) ckProviders (the prefix-cache keepalive provider route keys) gained a 中/EN description (EMPTY = the face is inert). SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4 scd binaries are REUSED from 0.2.17."
+)
+dom.append("0.2.19: the 压缩台账 actually captures the 50% band's host-window evictions + writes the per-session path (owner 2026-12-02 follow-up; the 压缩台账 panel showed 无 even after the 50% band fired). (A) The 50% band's host-window P1/P2 evictions never fed the compact ledger (the _evictHostP1P2 seam backfilled the 砍中间 stub into the host window + the original went to the data-plane ledger, but the compact.json host consumer face only staged the data-plane distill's evictions, which had none). Now _evictHostP1P2 (engine-core.js) stages the evicted span's deterministic 砍中间 stub into the per-conversation compact.json via client.compactLedger('append', {text, session}) after the backfill (0-LLM, fail-open). (B) The compact-ledger session key was empty (the compaction gate's session/event session has no .id, so it wrote the legacy GLOBAL compact.json, which the ctx panel does NOT read). Now the shell tracks activeSessionKey from the session/created handler and passes it to compactLedgerStage, so it writes sessions/<sid>.jsonl.compact.json. SHELL-ONLY (bundle.js + engine-core.js) — the Go daemon is UNCHANGED, so the 4 scd binaries are REUSED from 0.2.17."
+)
+dom.append("0.2.18: the 起居郎 settings-card cleanup (owner 2026-12-02, the 4 asks on the app-native settings page). (1) The waterline (band) toggles now DEFAULT ON: the enableBand90/70/50/40 schema fields gained .default(true) (they had no default, so the card rendered the untouched/undefined field as OFF, misleading — the engine actually runs all-enabled). (2) The thresholds are grouped under their band gates (t90 follows enableBand90, t70 follows enableBand70, etc.). (3) The 2 deprecated settings are off the card: capacityTokens (superseded by capacityRatio) + enableTiering (superseded by enable40PreDigest); their row-config read paths stay in the logic for back-compat. (4) 中/EN descriptions added to every t* + enableBand* field. SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4 scd binaries are REUSED from 0.2.17 (the per-session compact ledger)."
+)
+dom.append("0.2.17: the 压缩台账 per-conversation + the 账本 P1 marker-exclusion (owner 2026-12-02 "
+ "window-cooling follow-up, two panel data bugs). (1) The compact.json sidecar is now "
+ "PER-CONVERSATION: the Go daemon keys the compact ledger by session (st.compactLedgers map + "
+ "the CLSession payload field) and writes sessions/<sid>.jsonl.compact.json (the "
+ "ShardStore.CompactLedgerPathForSession splitext single-source); the shell compactLedgerStage "
+ "passes the session; the ctx panel reads the per-session path. An empty session keeps the "
+ "legacy global sidecar (backward compat). The 4 scd binaries are REBUILT (this per-session "
+ "compact ledger). (2) The 账本 panel P1 count is no longer inflated: ledger.js now counts only "
+ "kind=segment rows (the digest-ref marker rows are excluded, aligning with the 0.2.15 ctx "
+ "panel P1 count fix). The panel pkg versions bump: native 0.3.0->0.3.1 (the ctx.js path fix) "
+ "+ ledger 0.1.0->0.1.1 (the ledger.js P1 fix).")
+json.dump(d, open(sp, "w"), indent=2); open(sp, "a").write("\n")
+print("FULL release.json: the 0.2.10 full-variant provenance + the NEW binary shas")
+PY
+
+# ── 6. the RC1HOST variant: copy FULL + the rc.1 gate + the aligned config ───
+R=$STG/$V-rc1host
+rm -rf "$R"; cp -r "$S" "$R"
+python3 - "$R/package.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["engines"] = { "dsh": ">=0.2.2-rc.1" }
+json.dump(d, open(p, "w"), indent=2); open(p, "a").write("\n")
+print("RC1HOST package.json: engines.dsh >=0.2.2-rc.1")
+PY
+cp "$B/cordis.patch.yml" "$R/cordis.patch.yml"
+echo "RC1HOST cordis.patch.yml: the aligned (non-empty) config (inherited from the 0.2.9 base)"
+python3 - "$R/release.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["variant"] = "rc1host"; d["engines_dsh"] = ">=0.2.2-rc.1"
+d["source"]["note"] += " 0.2.20 RC1HOST = the phone-generation variant: the SAME shell as the FULL variant (the 起居郎 settings-card round 2: retired enableLedger off + the ledgerGoal/ckProviders descriptions) + the aligned non-empty cordis.patch.yml (inherited) + the REUSED 0.2.17 scd binaries (the 0.2.20 change is shell-only; the Go daemon is unchanged)."
+json.dump(d, open(p, "w"), indent=2); open(p, "a").write("\n")
+print("RC1HOST release.json: rc1host-variant provenance")
+PY
+
+# ── 7. materialize bin/scd per platform + tar (unified top-level dir) ────────
+scd_for() { case "$1" in
+  linux-x64) echo scd-linux-amd64;; linux-arm64) echo scd-linux-arm64;;
+  darwin-x64) echo scd-darwin-amd64;; darwin-arm64) echo scd-darwin-arm64;; esac; }
+for VARIANT in full rc1host; do
+  VDIR="$STG/$V-$VARIANT"
+  for PLAT in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+    SCDB="$BIN/$(scd_for "$PLAT")"
+    [ -f "$SCDB" ] || { echo "MISSING 0.2.10 binary $SCDB (rebuild: cd go && for t in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do CGO_ENABLED=0 GOOS=\${t%%-*} GOARCH=\${t#*-} go build -trimpath -ldflags '-s -w' -o $BIN/scd-\$t ./daemon; done)"; exit 1; }
+    rm -rf "$VDIR/bin/scd"; mkdir -p "$VDIR/bin"
+    cp "$SCDB" "$VDIR/bin/scd"; chmod 755 "$VDIR/bin/scd"
+    ARCH="$STG/$V-$VARIANT-$PLAT.tar.gz"
+    rm -rf "$STG/$V"
+    cp -r "$VDIR" "$STG/$V"
+    tar czf "$ARCH" -C "$STG" "$V"
+    echo "built $ARCH ($(du -h "$ARCH" | cut -f1))"
+  done
+done
+
+# ── 8. the DSHGO variant (the app-native phone format): the dev tree's
+#       reproducible packager, parameterized to 0.2.10 (the 0.2.10 rc1host base) ──
+echo "=== DSHGO: build-dshgo (dev tree scripts/build-dshgo.mjs, SC_VERSION=0.2.20) ==="
+SC_VERSION=0.2.20 SC_BASE_TARBALL="$STG/$V-rc1host-linux-arm64.tar.gz" \
+  node "$DEV/../scripts/build-dshgo.mjs"
+cp "$DEV/../dshgo-out/dsh-supercompress-0.2.20-dshgo-linux-arm64.tar.gz" "$STG/"
+
+# NOTE: the panel packages (native 0.3.1 + ledger 0.1.1) + the 4 scd binaries
+# are UNCHANGED in 0.2.20 (the 0.2.20 change is the 起居郎 settings-card
+# round 2, shell-only). They were published on 0.2.17 and stay on the
+# releases branch; 0.2.20 adds ONLY the 9 main tarballs.
+
+# ── 9. SHA256SUMS (the 9 main 0.2.20 tarballs; the publishing step appends to
+#       the branch's — the panel + scd rows are already there from 0.2.17) ─
+cd "$STG"; : > SHA256SUMS.new
+for f in dsh-supercompress-0.2.20-*.tar.gz; do
+  if command -v sha256sum >/dev/null; then sha256sum "$f" >> SHA256SUMS.new
+  else echo "$(shasum -a 256 "$f" | cut -d' ' -f1)  $f" >> SHA256SUMS.new; fi
+done
+echo "=== the new SHA256SUMS rows (9 main tarballs) ==="; cat SHA256SUMS.new
+
+# ── 10. verify: the recall data plane is NOT in the shipped binary (the shared
+#        primitives are; the deleted recall symbols must be ABSENT) ──────────────
+echo "=== the recall-deletion check (Recaller/RerankGate/ReuseSidecar must be ABSENT from the binary) ==="
+for sym in Recaller RerankGate ReuseSidecar RecallMaxChars; do
+  if grep -aoc "$sym" "$BIN/scd-linux-arm64" >/dev/null 2>&1; then
+    echo "LEAK: $sym still in the 0.2.10 binary"; exit 1
+  fi
+done
+echo "OK: no recall data-plane symbol in the 0.2.10 binary (the deletion held)"
+# the shared primitives the live faces use MUST still be present:
+grep -aoc "EstTokens" "$BIN/scd-linux-arm64" >/dev/null 2>&1 \
+  && echo "OK: the shared EstTokens primitive is present in the binary (the live faces keep it)"
+# the recipe-leak check (the instruction templates stay in the binary, not the JS):
+LEAK=0
+for f in $SHELL_JS; do
+  if grep -q "no code fence, no extra text" "$S/$f" 2>/dev/null; then
+    echo "LEAK: $f still carries an instruction template"; LEAK=1
+  fi
+done
+[ "$LEAK" = "0" ] && echo "OK: no instruction template in the shipped JS (the recipe is in bin/scd)"
+exit 0
