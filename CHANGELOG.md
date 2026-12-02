@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.21 — 2026-12-02 (the 2 dead ledger-face params off the card; published on the releases branch)
+
+Owner 2026-12-02, the `Ledger checkpoint every 有这个功能？` question: the
+ledger instruction face is fully RETIRED on this generation (the B-tier
+bare engine has no consumption points; the `client.ledger("instruction")`
+op is gated behind the retired `enableLedger`, off + already off the card in
+0.2.20). So its two remaining parameters are dead knobs too:
+
+1. **`ledgerGoal` (the 台账 goal)** — off the card.
+2. **`ledgerCheckpointEvery` (the ledger checkpoint cadence)** — off the
+   card.
+
+Their row-config read paths stay in the logic (the retired `enableLedger`
+branch's `goal:` / `checkpointEvery:` fields — a set value is a harmless
+no-op; the branch never runs). The Go data plane's `NewLedger` /
+`CheckpointEvery` cadence STAYS (it is real; only the shell trigger is
+retired). Consistent with the 0.2.20 `enableLedger` cleanup.
+
+SHELL-ONLY (the bundle.js schema) — the Go daemon is UNCHANGED, so the 4
+scd binaries are REUSED from 0.2.17 (the per-session compact ledger,
+byte-identical). The dev-tree source is `e5e164f`. Everything else inherits
+0.2.20.
+
 ## 0.2.20 — 2026-12-02 (the 起居郎 settings-card round 2; published on the releases branch)
 
 Owner 2026-12-02, second pass on the app-native 起居郎 settings page:
