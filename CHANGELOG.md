@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.26 — 2026-12-02 (the cache-keeper's escalating exponential backoff replaces the hard fail-latch; published on the releases branch)
+
+Owner 2026-12-02: investigation of why the session's prefix-cache hit rate
+sits at 96-98% (not the ~99.8% the warm calls achieve) found that ~31
+"cold" calls (cached=0, the whole ~200k prefix re-sent uncached) account for
+53% of all uncached tokens. 26 of them follow a >5min idle gap (the provider
+cache TTL'd out while the session was idle) + 1 is the session cold-start.
+The remaining 3 (a 14.3/6.9/6.1min stop-gap) are the cache-keeper's **hard
+fail-latch**: after `MAX_CONSEC_FAILS` (3) consecutive heartbeat failures the
+keeper STOPPED beating the session FOREVER (until a fresh capture or the
+idle-free), so a transient endpoint dip (TIMEOUT/ABORTED) killed the
+keep-alive, the prefix stopped being refreshed, and the next real request
+cold-started.
+
+FIX (shell-only): the keeper now ESCALATES an exponential backoff and RETRIES
+instead of latching off. On failure `consecFails` increments; at `>= MAX` the
+keeper sets `backoffMs = min(base * 2^(fails-MAX), cap)` + `nextBackoffAt =
+now + backoffMs`. `tick()` skips only while `(consecFails >= MAX && now <
+nextBackoffAt)`; when the wait elapses it beats again — a success clears the
+streak (back to the ordinary 45s cadence), a failure escalates the wait x2.
+New options `backoffBaseMs` (default 30000) / `backoffMaxMs` (default 300000,
+~the cache-TTL floor so we never retry more often than the TTL re-warms
+anyway), wired via `config.ckBackoffBaseMs` / `ckBackoffMaxMs`.
+`cache-keeper.test.js`: the hard-latch case is replaced with the
+escalating-backoff + retry case (in-backoff no-beat, retry after the wait,
+success clears the streak). The Go daemon is UNCHANGED — the 4 scd binaries
+are REUSED from 0.2.17, byte-identical. Dev-tree source is `f52c032`.
+Everything else inherits 0.2.25.
+
 ## 0.2.25 — 2026-12-02 (FIXED the broken sc_drill + optimized the sc_drill/sc_digest guidance prompts; published on the releases branch)
 
 Owner 2026-12-02: the owner asked to actually TRIGGER the sid-recall channel
