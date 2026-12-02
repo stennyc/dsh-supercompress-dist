@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.24 — 2026-12-02 (the dshgo variant README gains the LLM-live empirical note; published on the releases branch)
+
+Owner 2026-12-02: the dshgo overlay README (the rc.1 phone-host variant doc)
+gains a short "LLM faces on this host (verified live, 2026-12-02)" section —
+the LLM faces (the 40% pre-digest + the 70% page-compress + the cache-keeper
+replay) make REAL `ctx.llm` calls on this rc.1 phone host, verified on the
+owner's current phone (with 0.2.22): one active session's data-plane ledger
+holds 4383 `provenance:model` rows + 3965 `digest_ref:pre40` LLM digests
+(natural-language key-fact summaries from the 40% pre-digest face) + a
+cache-keeper heartbeat that actually called the LLM (a `beat` with `ok:true`,
+streaming chunks `block-start / reasoning-delta / usage /
+finish:max-tokens`). A 1-token real call to the configured provider (e.g.
+`agnes` via `api.riway30.com`) returned 200. The deterministic floor is only
+the transient-miss fallback, never a generation limit. This note ships in the
+DSHGO tarball (the overlay README is copied into the dshgo package by
+build-dshgo.mjs).
+
+NO shell/Go change — the 4 scd binaries are UNCHANGED (REUSED from 0.2.17,
+byte-identical) + the shell is the 0.2.23 shell. The dev-tree source is
+`747d6ac` (the dshgo overlay README commit). Everything else inherits 0.2.23.
+
 ## 0.2.23 — 2026-12-02 (the README rc1host empirical footnote + the build now ships the current README; published on the releases branch)
 
 Owner 2026-12-02: added the 2026-12-02 ledger LLM-trace empirical footnote to
