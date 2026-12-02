@@ -173,3 +173,12 @@ e8213f5fe7a685d4f1920a7c48b1e0d68dad7427060f998b0c1eb6de3a1b7b68  releases/scd-l
 13d6ae83b6ac08f92c34a8af998f623305d70ca0230a705969a7c1ff42b973f0  releases/scd-linux-arm64
 92cbb2702e9a28271517cdad1626f8b2536defddd907672fd01a9f2348174843  releases/scd-darwin-amd64
 bccd97f839c5e713198b689261a261d1a91b69e9dd47c9ccbee506bd3a439c48  releases/scd-darwin-arm64
+67c2680450cd059dd050d4558d0a9604b0ba62f4094b231ac79fa011116bfdaa  dsh-supercompress-0.2.18-dshgo-linux-arm64.tar.gz
+2d6b383108742407d4ac34bf674b4be80660fdf1d437490a9598f5205282f665  dsh-supercompress-0.2.18-full-darwin-arm64.tar.gz
+4bad670198a42e059a2e3f29a0d0493f25cb6319b94502a5dd1c85a687178426  dsh-supercompress-0.2.18-full-darwin-x64.tar.gz
+6acf0096443c0884abd3d5caa2ff90b94f744ebfef58957e98af25dab7d7da9b  dsh-supercompress-0.2.18-full-linux-arm64.tar.gz
+72f89296290f128d088ee364a2d31c540d6e4f192de158d0acfed175124ba240  dsh-supercompress-0.2.18-full-linux-x64.tar.gz
+b5f8a53192d0c269e17714613bf9a4c8bd28bfcc9d2fa6779c9cbff70c0c9a55  dsh-supercompress-0.2.18-rc1host-darwin-arm64.tar.gz
+31952710a41a59d13c9927219994519a6c4984cbf72fc8d6c6db01c643c248f7  dsh-supercompress-0.2.18-rc1host-darwin-x64.tar.gz
+a2655e562fc4c597833f9f07cf302a2b6d8f3b68efacb54c54ead3a8596925d2  dsh-supercompress-0.2.18-rc1host-linux-arm64.tar.gz
+7b8777d40b9c1cbbd12a3f4899a8247e102c5815d9afca37e1dbc39d92a0a8c5  dsh-supercompress-0.2.18-rc1host-linux-x64.tar.gz
