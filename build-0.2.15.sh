@@ -133,7 +133,7 @@ sp, bp = sys.argv[1], sys.argv[2]
 d = json.load(open(bp))
 d["version"] = "0.2.15"; d["variant"] = "full"; d["engines_dsh"] = ">=0.2.2-rc.5"
 d["built_at"] = d.get("built_at", "2026-12-01")
-d["source"]["commit"] = "6f92904 (the 0.2.15 dev-tree HEAD: P1/P2 eviction band 50% + the ctx panel P1 fix + the ForceRatio 0.90 P0 north-star late eviction + the head80->砍中间 landmark doc retirement)"
+d["source"]["commit"] = "38be193 (the 0.2.15 dev-tree HEAD: P1/P2 eviction band 50% + the ForceRatio 0.90 P0 north-star late eviction + the ctx panel P1 fix + the head80->砍中间 landmark doc retirement + the enableCompactLedger default ON (the cool-window recall))"
 d["source"]["dirty"] = False
 d["source"]["note"] = ("0.2.15 = the P1/P2 EVICTION BAND 50% + the ctx panel P1 count fix + the ForceRatio 0.90 (P0 north-star late eviction, AT the 90% P0 band) + the head80->砍中间 landmark doc retirement. The P1/P2 tier band moves to the 50% band (the cool-window design, reusing the Go 4-band 40/50/70/90). The P0 (the model north-star) evicts late at the 90% band (the ForceRatio was a stale 0.75 orphan waterline, now AT the 90% P0 band — no new waterline). The ctx panel P1 count was inflated (the digest-ref marker rows excluded). The 4 scd binaries are REBUILT (the 50% P1/P2 band + the ForceRatio 0.90). Everything else inherits 0.2.14.")
 d["build"]["go"] = "go1.22.5 (cross-compiled from the phone PRoot, CGO off)"
