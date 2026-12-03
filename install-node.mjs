@@ -270,7 +270,10 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
     console.log(file + ": checksum ok");
     const tmp = path.join(os.tmpdir(), file);
     fs.writeFileSync(tmp, buf);
-    const r = spawnSync("tar", ["-xzf", "--no-absolute-names", tmp, "-C", DEST], { stdio: "inherit" });
+    // 0.2.48: no --no-absolute-names (its child-tar fork is garbled under
+    // PRoot: "tar (child): --no-absolute-names: Cannot open"); the tarball
+    // paths are relative anyway, so the flag was a no-op.
+    const r = spawnSync("tar", ["-xzf", tmp, "-C", DEST], { stdio: "inherit" });
     if (r.status !== 0) { console.error("tar extraction failed (is tar available in this environment?)"); process.exit(1); }
     fs.unlinkSync(tmp);
     console.log("extracted: " + path.join(DEST, dir));

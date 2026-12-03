@@ -126,7 +126,7 @@ else
   echo "$F: checksum ok"
 fi
 rm -f SHA256SUMS
-tar --no-absolute-names -xzf "$F"
+tar -xzf "$F"
 rm -f "$F"
 DIR="dsh-supercompress-$VER"
 echo ""
@@ -165,7 +165,7 @@ if [ "$VARIANT" = "dshgo" ]; then
       [ "$WANT" = "$GOT" ] || { echo "CHECKSUM MISMATCH for $P.tar.gz" >&2; exit 1; }
       echo "$P.tar.gz: checksum ok"
     fi
-    tar --no-absolute-names -xzf "$P.tar.gz"
+    tar -xzf "$P.tar.gz"
     rm -f "$P.tar.gz"
     echo "extracted the panel half: $(pwd)/$P"
   done
