@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.47 — 2026-12-04 (复盘 round-8：40% 预摘要 marker 越过失败 ingest；纯 JS)
+
+Owner 2026-12-04 （「继续」）。40% 预摘要的 pending 队列游标（marker）只按「LLM 判已摘要」前进，**不检查台账行是否真的写入**：LLM 判已摘要但 ingest 失败（瞬时守护进程错误）或无 handle 的条目会被永久跳过——该段离开队列时**连 P1 底都没有**（静默丢失，内容哈希去重也救不了：没有行可去重）。现 marker 只在 ingest 成功（ingestOk）且非 floor 的连续前缀上前进（floor 照旧留队列重试）。回归：predigest.test.js 的 0.2.47 用例（0.2.46 树上失败，此处通过）。纯 shell（二进制组 = 0.2.46）。Inherits 0.2.46: the host backfill revival + 0.2.45: the R3 P0 pending escape target fix + 0.2.44: the conservative degraded-covers floors + 0.2.43: the t90 BUNDLE GAP + the empty-cycle stage skip + 0.2.42: the text-leg ambiguity parity + the route-d gate + the drill digest_ref field + 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build.
+
 ## 0.2.46 — 2026-12-04 (复盘 round-7：宿主回补在手机上永久死掉 ×2；纯 JS)
 
 Owner 2026-12-04 （「继续」）。2 个发现，都是「特性静默失效」级：
