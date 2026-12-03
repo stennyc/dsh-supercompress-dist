@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.32 — 2026-12-03 (the P0 host-t90 trigger: P0 evicts when the HOST context reaches its t90 line, not when the data-plane usage chases 0.9 × the host window; NEW scd binaries, GO + shell)
+
+Owner 2026-12-03 ("P0 应该绑定 t90" + the band-binding check "P1/P2 是绑定
+t40 的吧？"):
+- **the P0 trigger is the HOST t90 waterline**: the 0.2.31 leg fired the P0
+  band when the DATA-PLANE usage reached 0.9 × the host window (the
+  ledger's own usage chasing 90% of the host window's size — a mis-trigger:
+  a different thing from "the host context is 90% full"). Now the P0 band
+  (tier90) + the R3 escape fire when `HostUsed >= HostT90 × HostWindow`
+  (the host's used tokens reach the configurable t90 band, default 90% —
+  the same totalTokens ruler as the host B-tier, the `_bandPressure`
+  source). The eviction **TARGET** stays the data-plane 0.9 × cap
+  waterline. No host signals = the legacy cap-relative trigger (fail-open).
+- **the P1/P2 binding CONFIRMED (not t40)**: the host-side P1/P2 eviction
+  is bound to the **t50** band (`_bandDistillLedger` → `_evictHostP1P2`,
+  engine-core 50% band) + the Go tier50 waterline (0.5 × the data-plane
+  cap, cap-relative — the owner's 2026-12-02 "50% 先清凉" ruling,
+  unchanged by 0.2.32; pinned by TestDistill0231P1P2StaysCapWaterline).
+  t40 is the 打扫房间 preclean (tool-result / user long-paste middles) +
+  the pre40 pre-digest — NO tier eviction.
+- **both live paths pass the host pressure**: engine-core `_p0Gate`
+  (`_bandPressure` used/window + `_resolveBandThresholds` t90) + the
+  compaction-engine variant (compaction.js `_p0Gate`, the host
+  `summarize()` hook — the same ruler + `config.t90`).
+4 new Go regression tests (the t90 trigger / below-t90 kept / the legacy
+fallback / the R3 host trigger). GO (distill.go + the daemon payload) +
+shell (ipc.js + engine-core.js + compaction.js) — the 4 scd binaries are
+NEW (rebuilt at 6501c31). Inherits 0.2.31 (the ② digest face's stale
+head80 filter fix + the P1/P2 cap-waterline pin) + 0.2.30 (the drill
+round-2) + 0.2.29 (the drill trio) + 0.2.28 (the P0-switch retirement).
+
 ## 0.2.31 — 2026-12-03 (the P0 host-window waterline: P0 evicts at the host context window ~90%, not the data-plane cap's 45% line; NEW scd binaries, GO + shell)
 
 Owner 2026-12-03 ruling ("我要 P0 在上下文窗口满到接近 90% 的时候才逐出，
