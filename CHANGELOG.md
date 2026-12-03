@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.29 — 2026-12-03 (the drill-stability trio: the evict stubs cite sha16 anchors + the c#N counter survives store resets + the card note fix; NEW scd binaries)
+
+Owner 2026-12-03 ("drill 好像出问题" — the sc_drill c#2167 screenshot):
+the drill had resolved via a STALE c#N after a store-generation reset
+(the seq counter restarted from 0, orphaning every compact-ledger c#N
+reference; the text-landmark fallback then matched a different row with
+the generic checkpoint boilerplate). The fix trio:
+- **B (content-addressed recall):** the distill evicted entries gain
+  `sha16` (the first 16 hex of the segment content hash — the sc_drill
+  exact/prefix locator). The 50% host evict stub cites the range's
+  first/last sha16 anchors ("可钻 sha16=… 共 N 段") + the compact-ledger
+  lines carry per-segment (sha16=…) markers. A reset re-ingests identical
+  turns with the SAME hash (the F4 backfill's dedup key), so the sha16
+  recall survives while the c#N does not.
+- **C (the c#N high-water):** the c#N counter now persists across a store
+  reset via the `<path>.seqmax` sidecar (atomic tmp+rename at every
+  seq allocation; OpenStore reads it after the replay) — a reset
+  continues the numbering (gap, never reuse).
+- **A (the card):** parseDrill's nested-paren landmark note no longer
+  leaves a stray ")" line (greedy outer-paren cut; the note truncation
+  80 -> 200).
+GO CHANGES (B + C) -> the 4 scd binaries are NEW (rebuilt from the dev
+tree; the panel pkgs are unchanged). Inherits 0.2.28: the P0-switch
+retirement (the 写前压 P0 gate + the compact ledger are unconditional).
 ## 0.2.28 — 2026-12-03 (the P0-switch retirement: the 写前压 P0 gate + the sc_drill compact-ledger recall are unconditional; SHELL-ONLY, the 4 scd binaries are REUSED from 0.2.17)
 
 Owner 2026-12-03 switch audit ("还有那些开关基本没必要开关控制的"): the two
