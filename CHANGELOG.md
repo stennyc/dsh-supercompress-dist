@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.40 — 2026-12-04 (the closed build: 壳 JS 混淆 + 闭源边界核实 + EULA 进包; pure packaging)
+
+Owner 2026-12-04 （「闭源防止核心代码被别人看到」三件套 a+b+c）。
+- **(a) 壳 JS 混淆**：新 `scripts/obfuscate.mjs`（esbuild）把两个代码入口（bundle.js + engine.js）打成单文件 minified + 局部符号混淆；内联的源模块从发行包里删除（client/client.js 网页设置工厂 + pick-daemon.js 安装脚本原样保留——UI 表面 + 工具，不是编排核心）。`@deepseek-ai/*` 宿主包 + zod + react 保持 EXTERNAL（宿主从自己的 node_modules 解析，与宿主 DI 共享单实例；发行包不带 node_modules）。无 source map。
+- **(b) 编排现状核实**：LLM 配方 0.2.7 起闭源在 scd 二进制（recipe move）；带/水位策略 0.2.34 起在 Go（Go 水位全接设置）。剩余壳 JS 全是宿主耦合——守护进程按设计没有宿主 API（驱动不了宿主 session 表面），没有更多策略可下沉。闭源边界现状：**二进制 = 配方 + 策略；混淆壳 = 编排管线**。
+- **(c) EULA**：`docs/EULA.md` v1.0 进每个 tarball——个人非商业可撤销许可；禁止逆向工程（scd 二进制：禁止反编译、符号还原、字符串提取复现、脱壳打补丁）；禁止复制再分发/转售；as-is 免责 + 零责任；违约自动终止；公开表面清单（JSON 协议字符串、EULA、README、locale 文案、pick-daemon.js）。
+scd 二进制复用 0.2.37 组（无 Go 改动）；面板包保持 0.3.4。dshgo 变体的工具卡补丁改在 dev 源码上做（base tarball 已是混淆体）。Inherits 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.39 — 2026-12-03 (the ledger-awareness mandate: 必须让模型知道有账本可查，任务中遇过去的事先 drill; pure JS)
 
 Owner 2026-12-03 （「必须的，就是要让模型知道有账本可查，在处理任务过程中，遇到需要知道过去处理过什么、做过那些更改、有过什么决策等先 drill 一下」). Two carriers of the mandate:
