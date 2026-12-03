@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.35 — 2026-12-03 (the band row labels follow the t-names: t90/t70/t50/t40 + t40 pre-digest; label-only, scd binaries reused from 0.2.34)
+
+Owner 2026-12-03 ("这些 90% 70% 应该改为 t90 t70；enable40predisgest 应该
+改为 t40"): the card row titles referenced the DEFAULT percentages, but
+the thresholds are CONFIGURABLE (the owner's own rows now read t50 = 60,
+t40 = 50 — a "50% 带" label firing at 60% is misleading). All the band
+row labels + hints now use the t-names:
+- **bundle.js**: the 4 × `enableBand*` + 4 × `t*` schema descriptions
+  ("90% 水位带开关" → "t90 带开关：宿主用量达到 t90 阈值时…"; "90% 带的
+  水位阈值" → "t90 带的水位阈值…") + the `enable40PreDigest`
+  description ("40% 水位时…让 50% 装订读现成富页" → "t40 带触发时…让
+  t50 装订读现成富页");
+- **client.js**: the row label map ("90% 档 · 交接（0-LLM）" → "t90 档 ·
+  交接（0-LLM）", the hints' fall-through names "落入 70% 档" → "落入
+  t70 档", "40% 预消化（成批 LLM）" → "t40 预消化（成批 LLM）", the
+  enableTiering retired note).
+LABEL-ONLY: no logic, no trigger, no binary change — the 4 scd binaries
+are REUSED from 0.2.34 (byte-identical, the 1d546aa build). The
+pre-digest face keeps its internal name (the `pre40` marker is
+unchanged); the band TRIGGERS are still the 0.2.34 config-driven ones
+(the t-thresholds of the card). Inherits 0.2.34 (the Go waterlines
+config-driven + the no-op band pass) + 0.2.33 (the t90 flow reorder) +
+0.2.32 (the P0 host-t90 trigger) + 0.2.31 (the ② digest face fix) +
+0.2.30 (the drill round-2) + 0.2.29 (the drill trio) + 0.2.28 (the
+P0-switch retirement).
+
 ## 0.2.34 — 2026-12-03 (the Go waterlines are fully config-driven: the band lines ride the card's t50/t90 × the host window; NEW scd binaries, GO + shell)
 
 Owner 2026-12-03 ("Go 水位全接设置，没有硬编码水位"):
