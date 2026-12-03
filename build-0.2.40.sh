@@ -42,6 +42,13 @@ engine-region.js engine.js handoff-gen.js host-base.js host-session.js ipc.js \
 llm-guard.js llm-one-shot.js page-llm.js preclean.js predigest.js \
 summarize-ledger.js tagger.js tiering.js turn-persist.js"
 
+# 0.2.41+ INSTALL ORDER RULE (owner 2026-12-04: the 0.2.39 ENOENT locale
+# error — the app's plugin scan hit the just-deleted old dir in the window
+# between `rm -rf <old>` and `dsh plugin add <new>`): add the NEW dir FIRST
+# (the profile symlink flips, the package resolves), verify the link, THEN
+# rm the old dir. The orphan dir may also just stay until the next engine
+# restart (the 0.2.7 conservative practice).
+
 # ── 0. the 0.2.9 rc1host dist base (the dist-only files: pick-daemon.js /
 #    LICENSE / README / the aligned cordis.patch.yml / package.json files list /
 #    release.json) — the LOCAL 0.2.9 tarball (0.2.9 is not on the releases
