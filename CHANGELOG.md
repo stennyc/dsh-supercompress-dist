@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.2.34 — 2026-12-03 (the Go waterlines are fully config-driven: the band lines ride the card's t50/t90 × the host window; NEW scd binaries, GO + shell)
+
+Owner 2026-12-03 ("Go 水位全接设置，没有硬编码水位"):
+- **the P0 band (tier90)**: the trigger = t90 × host window (the 0.2.32
+  host t90 line) + the **TARGET now rides the t90 line too** (was the
+  hardcoded 0.9 × cap — the P0 evict-down-to is now the card's t90% of
+  the host window, in data-plane tokens).
+- **the P1/P2 band (tier50)**: the line (trigger + target) rides
+  **t50 × the host window** (the card ruler — the legacy 0.5 × cap sat
+  at 25% of the host at the default 0.5 capacityRatio, the orphan
+  waterline the owner's 2026-12-02 "50% 先清凉" ruling was always meant
+  to express).
+- **the R3 escape**: the trigger + the target both ride the t90 line.
+- **the no-op continue** (the semantics the host-ruler lines require):
+  a band that no-op'd (the usage was already at/under its line — the
+  NORMAL case, a t90 × host line far above the data-plane usage) PASSES
+  to the next band instead of stopping the chain — a P0 band firing on
+  the host trigger but already-cool no longer starves the P1/P2 band of
+  its turn.
+- **no host signals = the legacy cap-relative waterlines** (the Go
+  constants 0.50 / 0.90 × cap are the no-signal fallbacks only —
+  fail-open). The push-cap (the P0 resident set ≤ 15% usable) stays its
+  own data-plane hygiene constant (not a band waterline).
+Shell: both live paths (the engine-core `_p0Gate` + the compaction-engine
+variant) pass `host_t50` (the `_resolveBandThresholds` t50 / the
+`config.t50`). GO (distill.go + the daemon payload) + shell (ipc.js +
+engine-core.js + compaction.js) + 5 Go tests (the t50 host-line scales +
+the no-op continue + the cap fallback). The 4 scd binaries are NEW
+(rebuilt at 1d546aa). Inherits 0.2.33 (the t90 flow reorder: P0 evict
+first, stop when the window drops, handoff only when it did not) + 0.2.32
+(the P0 host-t90 trigger) + 0.2.31 (the ② digest face's stale head80
+filter fix + the P1/P2 cap-waterline pin) + 0.2.30 (the drill round-2) +
+0.2.29 (the drill trio) + 0.2.28 (the P0-switch retirement).
+
 ## 0.2.33 — 2026-12-03 (the t90 flow reorder: P0 evict FIRST, stop when the window drops, handoff only when it did not; NEW scd binaries, GO daemon + shell)
 
 Owner 2026-12-03 ("t90 流程不要搞错，流程是先逐P0 ～窗口降就停，不降才
