@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.31 — 2026-12-03 (the P0 host-window waterline: P0 evicts at the host context window ~90%, not the data-plane cap's 45% line; NEW scd binaries, GO + shell)
+
+Owner 2026-12-03 ruling ("我要 P0 在上下文窗口满到接近 90% 的时候才逐出，
+不是宿主窗口 45%"): the legacy tier90 P0 band waterline was 0.9 x the
+DATA-PLANE CAP, and cap = capacityRatio x host window (default 0.5) — so P0
+was evicted at 45% of the host window (the host context still half empty).
+Now:
+- **the shell's `_p0Gate`** resolves the HOST context window live (the same
+  `tokenMeter.contextPressure().contextWindow` source that feeds
+  `_resolveCapacityTokens`) and passes it as the 4th distill arg
+  (`host_window_tokens`; 0 = no host signal -> the legacy cap-relative
+  lines, the fail-open path).
+- **the Go Distiller** gains `HostWindow`: the P0 over-pressured band
+  (tier90) + the R3 escape line use 0.9 x HostWindow (absolute
+  data-plane tokens) when set — P0 is only released at genuine host
+  near-full pressure. The P1/P2 50% cool-window band stays CAP-relative
+  (the owner's 2026-12-02 "50% 先清凉" ruling, unchanged).
+3 new Go regression tests (the host-gate skip / the legacy fallback / the
+R3 host line). GO (distill.go + the daemon payload) + shell (ipc.js +
+engine-core.js) — the 4 scd binaries are NEW (rebuilt at 4e0083a).
+Inherits 0.2.30 (the drill round-2) + 0.2.29 (the drill trio) + 0.2.28
+(the P0-switch retirement).
+
 ## 0.2.30 — 2026-12-03 (the drill-stability round 2: the visible empty-body drill note + the sidecar rows in the global index + the seq ambiguity parity; NEW scd binaries, GO-ONLY)
 
 Owner 2026-12-03 (the 1022a443 session's drill audit — c#2167 drilled 4x,
