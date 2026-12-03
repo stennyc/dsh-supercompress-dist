@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.37 — 2026-12-03 (the 8-probe lesson: the semantic-layered index + the digest-reuse stubs + the loop-breaker; NEW scd binaries)
+
+Owner 2026-12-03 (session-1022a443: 目标行试了 8 次才中 → 「什么原因，有没有优化空间」). Three compounding causes, three fixes:
+1. **the index was RECENT-N** (the newest-60 window is blind to old discussions; c#3269 was 78% down a 4194-row store, outside even the 200 hard cap): `scdata.IndexForDrill` is now **semantic-layered** — the structural P0 rows first (all, bounded), then the P0 resident set (the newest 40), then the pre40-digested P1/P2 rows (the newest 80 — the 40% band already judged them worth remembering: that IS the 「之前讨论过的」 set); an undigested P1/P2 is excluded (not a resolve target); the default limit 120 (clamped 1..300).
+2. **the landmark was too thin** (head24/tail24 砍中间 — the rc1host floor): the index landmark is now the digest KEY-FACT head (the semantic line, 60 runes) when the row has a durable digest; and the compact-ledger stage **REUSES** a row's existing pre40 digest — the new distill-response field `digest_text` (applied from the digest-ref marker at replay) — as the checkpoint stub body: the semantic key_fact instead of the 砍中间 floor, **zero new LLM spend**; the floor remains for rows without a digest.
+3. **the model had no loop-breaker** (it probed c#N one after another): the staged block (two or more stubs) carries the guidance line （别继续盲试 c#N 行号——改用 sc_drill {query: 你的指代}），and a c#N-leg miss renders the switch-to-query hint (the hash/text misses do not — they are not probing).
+GO: scdata.IndexForDrill v2 + the distill op's digest_text field + the index tests. Shell: the stage digest reuse + the two loop-breaker texts + the 120 default + 4 tests. The c#N/sha16/text legs and the query leg's mechanics are UNCHANGED; the panel pkg stays 0.3.4. The 4 scd binaries are NEW (rebuilt at af53085). Inherits 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.36 — 2026-12-03 (the sc_drill QUERY leg: the fuzzy reference resolves to a precise c#N via a bounded LLM semantic-resolve; NEW scd binaries, GO + shell)
 
 Owner 2026-12-03 (方案 C: 模糊指代 → 精准召回). sc_drill gains a
