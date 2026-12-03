@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.2.36 — 2026-12-03 (the sc_drill QUERY leg: the fuzzy reference resolves to a precise c#N via a bounded LLM semantic-resolve; NEW scd binaries, GO + shell)
+
+Owner 2026-12-03 (方案 C: 模糊指代 → 精准召回). sc_drill gains a
+FOURTH, mutually-exclusive locator mode — `query` — for the fuzzy
+reference ("the name we discussed before": the model holds NEITHER the
+c#N NOR the hash). The leg (the resolve is a TRANSLATOR; the fetch
+stays the ordinary O(1)-class point-fetch):
+1. **the bounded candidate index** (the new daemon op `drill_index`):
+   the session's drillable rows — a resident original body OR a durable
+   digest; the digest-ref marker rows excluded; newest-first; the
+   default 60 / the hard cap 200 keep the LLM prompt bounded;
+2. **the LLM semantic resolve** (`face_plan` / `face_parse`
+   `recall_resolve`, the closed recipe): the reference + the serialized
+   index; the LLM picks AT MOST ONE candidate — a null pick is a
+   legal answer, an INVENTED c#N is rejected at parse time (宁漏勿错:
+   a wrong pick serves the WRONG original, worse than the miss);
+3. **the hit drills the picked c#N precisely** (ONE drill call, no
+   second LLM spend; the resolve note rides the head line:
+   "resolved via LLM pick, confidence 0.8 — matched 'name'");
+4. **EVERY miss shape floors** (no host LLM / no route / a parse miss
+   / a vanished picked row / an empty index) to the text-leg landmark
+   match, then to the not-found note — fail-soft, no data loss, no
+   hard error.
+GO: `scdata.IndexForDrill` (the bounded index: the drillable-row filter,
+the marker-row exclusion, the digest-head / original-head landmarks, the
+16-hex sha16 form) + the daemon's `drill_index` op + the `recall_resolve`
+face (the plan + the strict parse + the floors) + 7 tests. Shell: the
+ipc `drillIndex` + the tool's 4th locator + the guidance text (the cost
+line now says the c#N/sha16/text legs are LLM-free and the query leg
+spends ONE bounded LLM call) + 5 tests. The c#N/sha16/text legs are
+UNCHANGED; the card parser is UNCHANGED (the resolve note rides the head
+line's parenthesized qualifier the 2026-12-03 owner-screenshot fix
+already renders); the panel pkg stays 0.3.4 (the tool parameter surface
+is the plugin's own registration). The 4 scd binaries are NEW (rebuilt
+at 2040093). Inherits 0.2.35: the band row labels follow the t-names +
+0.2.34: the Go waterlines config-driven (the t50/t90 × the host window;
+the no-op band pass) + 0.2.33: the t90 flow reorder + 0.2.32: the P0
+host-t90 trigger + 0.2.31: the ② digest face fix + 0.2.30: the drill
+round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.35 — 2026-12-03 (the band row labels follow the t-names: t90/t70/t50/t40 + t40 pre-digest; label-only, scd binaries reused from 0.2.34)
 
 Owner 2026-12-03 ("这些 90% 70% 应该改为 t90 t70；enable40predisgest 应该
