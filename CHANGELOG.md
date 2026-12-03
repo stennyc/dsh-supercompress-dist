@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.41 — 2026-12-04 (the retrospective bug round: the recall key mismatch + the stage reuse gate + the live digest_ref; NEW scd binaries)
+
+Owner 2026-12-04 （「复盘找 bug」— 0.2.36–0.2.40 系列审计，抓到 2 个真 bug）。
+1. **recall key 错位（严重，query 腿静默失效）**：JS 的 facePlan/faceParse 调用发 `{query, candidates}`，Go Payload 的 JSON 标签是 `recall_query` / `recall_candidates`——错位后 LLM resolve 永远拿空参考语 + 空候选集 → 每次都 floor 到 text 腿。手机上的 query 腿从 0.2.36 起就是哑的（0.2.37 之后「还是 4 次」的根因）。其余 5 个 face（digest/batch/tier/page + drill_index payload）逐一核过 key，全对齐。修复：两个调用点改发 Go 标签 key + 回归断言（短 key 不得出现）。
+2. **stage 复用门（0.2.37 过宽）**：核心 distill pass 给每个被逐出行都填 砍中间 stub 进 DigestText（fillDigestStub，ref = "ready:landmark"）——只判 digest_text 非空会把 stub 当真 digest 复用，full 宿主下未消化行会被跳过 LLM 升级。复用现在按 digest_ref 门控（非 stub ref 才复用；ready:landmark/none/空 走 LLM/地板）。
+3. **live digest_ref**：distill op 的 evicted 条目改带行的 LIVE digest_ref（manifest 的 evict 时快照在 digest op 升级后是旧值）——stage 的 [tier/digest_ref] 行标 + route-d 判断不再把 pre40 行误标 ready:landmark。
+测试：key 错位回归对（drill.test.js）+ stub 不复用测试（stage-reuse.test.js）+ 新 Go 测试 TestDaemonDistillDigestText（重启路径 durable-marker：已消化行带 digest + live ref；未消化行带 砍中间 stub + ready:landmark ref）。scd 二进制重建（digest_ref 修复在 Go，6ef56cd）。Inherits 0.2.40: the closed build (the obfuscated shell + the EULA) + 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.40 — 2026-12-04 (the closed build: 壳 JS 混淆 + 闭源边界核实 + EULA 进包; pure packaging)
 
 Owner 2026-12-04 （「闭源防止核心代码被别人看到」三件套 a+b+c）。
