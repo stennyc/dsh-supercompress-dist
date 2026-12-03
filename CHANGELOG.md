@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.46 — 2026-12-04 (复盘 round-7：宿主回补在手机上永久死掉 ×2；纯 JS)
+
+Owner 2026-12-04 （「继续」）。2 个发现，都是「特性静默失效」级：
+1. **波浪号 dshRoot（手机活体）**：row-config 的 dshRoot 默认值是字面字符串 ~/.dsh（zod 默认，无 shell 展开），而 Node 的 path.join 不展开 ~ → 默认配置下所有解析器（bundle scheme A-2 回补 + engine handoff 宿主源）都构造了不存在的字面路径 → 每次 compact 宿主日志回补 0 段（2026-11-23 注释里说的「chronic P2 fallback」一直活着，因为 ~ 从未被展开）。现：解析器入口统一 normDshRoot（~/~... 展开到 home，绝对路径不动，fail-open 形状不变）。手机活体验证：resolveHostDir({dshRoot:"~/.dsh", cwd:"/root/workspace"}) 修复前返回 ""（死），修复后 → /root/.dsh/sessions/--root-workspace--（真目录）。
+2. **死 handoff 源 3b（engine-core）**：_bandHandoff 调 client.hostUserSegments(<数据面store目录>/host-sessions/<id>.jsonl)——全代码库无人写这个路径（宿主日志在 <dshRoot>/sessions/<cwdHash>/<sid>/session.v4.jsonl.zstd）→ R2 宿主源永远是 []。现改用 cwd 无关定位器（resolveHostSessionBySessionId，与 bundle 回补同源）。
+回归：host-session.test.js 的 0.2.46 波浪号展开用例。纯 shell（二进制组 = 0.2.45）。Inherits 0.2.45: the R3 escape target fix + 0.2.44: the conservative degraded-covers floors + 0.2.43: the t90 BUNDLE GAP + the empty-cycle stage skip + 0.2.42: the text-leg ambiguity parity + the route-d gate + the drill digest_ref field + 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build.
+
 ## 0.2.45 — 2026-12-04 (复盘 round-6：R3 P0 逃生门目标线修回数据面标尺；Go 修复)
 
 Owner 2026-12-04 （「继续」）。0.2.34 卡片标尺改动把 R3 逃生门（端点持续劣化 + 宿主 t90 + P0 pending 存在时清 P0 pending 兜底）的**目标线也搬到了宿主标尺**（t90×宿主窗口）——但它的前提（guard）已要求数据面用量 > 0.9×cap，而数据面用量永远到不了 0.9×宿主窗口（宿主窗口比数据面 cap 大一个量级）→ 宿主信号路径下逃生门**永远 no-op**：P0 pending 积压无限增长（崩溃丢失界随它涨）。现恢复 0.2.32 双标尺设计：触发走宿主 t90（宿主真热的信号），目标走数据面 0.9×cap（逐出真正发生）。tier90 带的 no-op 目标保持不变（P0 保护姿态，有文档）。回归：TestDistillR3EscapeHostSignalTarget（0.2.44 树上失败，此处通过）。Go 修复，4 个 scd 新二进制（b26c02f）。Inherits 0.2.44: the conservative degraded-covers floors + 0.2.43: the t90 BUNDLE GAP + the empty-cycle stage skip + 0.2.42: the text-leg ambiguity parity + the route-d gate + the drill digest_ref field + 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build + 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg.
