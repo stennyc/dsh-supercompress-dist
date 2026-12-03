@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.33 — 2026-12-03 (the t90 flow reorder: P0 evict FIRST, stop when the window drops, handoff only when it did not; NEW scd binaries, GO daemon + shell)
+
+Owner 2026-12-03 ("t90 流程不要搞错，流程是先逐P0 ～窗口降就停，不降才
+handoff"): the legacy 90% band ran the 0-LLM handoff FIRST (the P0 evict
+rode the 50% band's distill by the way). Now the 90% flow:
+1. **P0 evict first**: the data-plane P0 gate + distill (the tier90 P0
+   band fires on the host t90 trigger — the 0.2.32 semantics:
+   HostUsed >= t90 × host window).
+2. **the window-drop check**: the distill response now reports the
+   data-plane usage before/after the pass (`used_before` / `used_after` —
+   the evicted P0 rows cost their digest excerpts, not the original
+   bodies, `Window.UsedTokens`' evicted-discount). The shrink means the
+   P0 evict relieved the pressure → **STOP** (audit `c-band-90-p0-evict`;
+   no handoff, no 70/50/40 escalation this trigger — the host's REACTIVE
+   context-overflow backstop stays, red line 5).
+3. **handoff only when the window did NOT drop** (the P0 is already cool,
+   the bloat is elsewhere) → the 0-LLM 三源 handoff. No `used_*` fields
+   (the legacy client) = fail-open to the handoff (the legacy flow).
+GO: the distill response gains `used_before` / `used_after` (the daemon
+handler only — the distiller is untouched). shell: engine-core.js (the
+t90 branch reorder + `_p0Gate` now returns the distill result, undefined
+on the fail-open path) + 3 engine tests (dropped → no handoff / not
+dropped → handoff / no signal → fail-open handoff, + the 0.2.32
+host-pressure arg pin). The P1/P2 t50/t40 bindings + the cap-relative
+waterlines are UNCHANGED. The 4 scd binaries are NEW (rebuilt at 8372745).
+Inherits 0.2.32 (the P0 host-t90 trigger) + 0.2.31 (the ② digest face's
+stale head80 filter fix + the P1/P2 cap-waterline pin) + 0.2.30 (the
+drill round-2) + 0.2.29 (the drill trio) + 0.2.28 (the P0-switch
+retirement).
+
 ## 0.2.32 — 2026-12-03 (the P0 host-t90 trigger: P0 evicts when the HOST context reaches its t90 line, not when the data-plane usage chases 0.9 × the host window; NEW scd binaries, GO + shell)
 
 Owner 2026-12-03 ("P0 应该绑定 t90" + the band-binding check "P1/P2 是绑定
