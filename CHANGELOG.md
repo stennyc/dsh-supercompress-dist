@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.42 — 2026-12-04 (复盘 round-2：全量协议审计 + text 腿歧义对齐 + route-d 门 + drill digest_ref 字段；新二进制)
+
+Owner 2026-12-04 （「继续找，扩大范围」）。**全量 JS↔Go 协议对照**（每个 op 的请求 payload key × Go 标签、响应 key × JS 读取、ladder 嵌套标签、panel/ledger 两个包的协议拷贝）：0.2.41 recall 修复后全对齐。3 个残留发现，已修：
+1. **text 腿歧义对齐**：sc_drill text 腿原来服务首个匹配（窗口最旧行）——共享路标（所有 checkpoint 存根同头）会静默服务**最旧**存根。兄弟腿（hash 前缀、seq tie）都是服务最高 seq + 报歧义，text 腿现在对齐（最高 seq 命中 + 「ambiguous landmark」注 + c#N/sha16 建议）。
+2. **route-d 门**：route-d 指令原来对无 LLM 宿主下每个被逐 P1/P2 行都发（包括已 pre40 语义消化的行——白让模型重写一份已付费的摘要）。drill 响应新带行 LIVE digest_ref，指令只对占位 ref（none/ready:landmark/缺）发射——与 0.2.41 stage 复用门同规则。
+3. **测试腿**：共享路标对偶用例（drill_test.go）+ drill digest_ref 断言（TestDaemonDistillDigestText：pre40 行带 pre40；未消化行带 LIVE none——ready:landmark 标记在 render/manifest 层，门控排除集两个都覆盖）。
+scd 二进制重建（drill digest_ref + text 腿对齐在 Go，7c7e46e）。Inherits 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build + 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.41 — 2026-12-04 (the retrospective bug round: the recall key mismatch + the stage reuse gate + the live digest_ref; NEW scd binaries)
 
 Owner 2026-12-04 （「复盘找 bug」— 0.2.36–0.2.40 系列审计，抓到 2 个真 bug）。
