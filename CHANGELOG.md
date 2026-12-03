@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.39 — 2026-12-03 (the ledger-awareness mandate: 必须让模型知道有账本可查，任务中遇过去的事先 drill; pure JS)
+
+Owner 2026-12-03 （「必须的，就是要让模型知道有账本可查，在处理任务过程中，遇到需要知道过去处理过什么、做过那些更改、有过什么决策等先 drill 一下」). Two carriers of the mandate:
+1. **the tool description** (always in context, every session): the MANDATORY FIRST MOVE line — the ledger is this session's OWN HISTORY (every past turn/change/decision that left the live context is a drillable row); whenever a task touches the PAST, DRILL THE LEDGER BEFORE re-deriving, re-asking the user, or re-guessing — the query leg finds the settled value from a fuzzy reference alone.
+2. **the checkpoint block** (at compact time, next to the evicted stubs): the P0 DECISION TABLE-OF-CONTENTS (the ledger's structural P0 rows via `drillIndex` limit 40, the 8 with the longest landmarks, P1/P2 filtered out) + the awareness line （任务中凡是涉及「之前处理过什么、做过哪些更改、定过什么」——先 sc_drill 查账本（不知道行号就用 query 指代），再动手；别靠重新推导或重新问用户）. The P0 TOC is an ENHANCEMENT (a drillIndex miss drops the list, fail-open); the awareness line ALWAYS lands.
+Pure shell JS: the scd binaries are the 0.2.37 set (no Go change; the panel pkg stays 0.3.4). Inherits 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson (the semantic-layered index + the digest-reuse stubs + the loop-breaker) + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.38 — 2026-12-03 (the drill miss renders NO card: the search process stays quiet; pure JS)
 
 Owner 2026-12-03 （「找的过程不要显示卡片」— the 4-probe session's 未找到 cards flooded the conversation log). A miss is the search PROCESS, not a result: `buildDrillCard` now yields `null` on a miss (the safe wrapper → `{}` = the App's generic tool row; the tool result text — with the loop-breaker hint — is untouched). Only a FOUND row builds the card; the query-leg not-found note is a miss too: no card. The build-time card probe flips to the new contract. Pure shell JS: the scd binaries are the 0.2.37 set (no Go change; the panel pkg stays 0.3.4). Inherits 0.2.37: the 8-probe lesson (the semantic-layered index + the digest-reuse stubs + the loop-breaker) + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
