@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.38 — 2026-12-03 (the drill miss renders NO card: the search process stays quiet; pure JS)
+
+Owner 2026-12-03 （「找的过程不要显示卡片」— the 4-probe session's 未找到 cards flooded the conversation log). A miss is the search PROCESS, not a result: `buildDrillCard` now yields `null` on a miss (the safe wrapper → `{}` = the App's generic tool row; the tool result text — with the loop-breaker hint — is untouched). Only a FOUND row builds the card; the query-leg not-found note is a miss too: no card. The build-time card probe flips to the new contract. Pure shell JS: the scd binaries are the 0.2.37 set (no Go change; the panel pkg stays 0.3.4). Inherits 0.2.37: the 8-probe lesson (the semantic-layered index + the digest-reuse stubs + the loop-breaker) + 0.2.36: the sc_drill QUERY leg + 0.2.35: the t-name labels + 0.2.34: the Go waterlines + 0.2.33: the t90 flow + 0.2.32: the P0 t90 trigger + 0.2.31: the digest face fix + 0.2.30: the drill round-2 + 0.2.29: the drill trio + 0.2.28: the P0-switch retirement.
+
 ## 0.2.37 — 2026-12-03 (the 8-probe lesson: the semantic-layered index + the digest-reuse stubs + the loop-breaker; NEW scd binaries)
 
 Owner 2026-12-03 (session-1022a443: 目标行试了 8 次才中 → 「什么原因，有没有优化空间」). Three compounding causes, three fixes:
