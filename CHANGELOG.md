@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.44 — 2026-12-04 (复盘 round-5：降级 covers 兜底方向修复 ×2；纯 JS)
+
+Owner 2026-12-04 （「继续」）。两个 covers 消费点都把「降级/外来守护进程回答里缺 missing 键」兜底到了**乐观方向**：
+1. **summarize-ledger.js（P2 装订器）**：[null] 兜底集 → 任何真实 probe 都匹配不上 → 所有影子消息被读成「已覆盖」→ 装订器跳过宿主 LLM 回退、纯台账装订 → 未覆盖文本丢失。现兜底保守：全 probe 判缺 → 全未覆盖宿主 LLM 回退（原文是源，不丢数据）。
+2. **tiering.js（F2 验证重试）**：空 miss 集 → 判「没丢」→ 重灌重试被跳过（丢失未验证）。现兜底全样本判缺：重灌幂等（内容哈希去重吸收所有误报），保守假设零成本。
+守护进程 down 的情况（covers op 抛错）两边本来就对。回归：summarize-ledger.test.js 的无 missing 键用例。纯 shell（二进制组 = 0.2.43）。Inherits 0.2.43: the t90 BUNDLE GAP + the empty-cycle stage skip + 0.2.42: the text-leg ambiguity parity + the route-d gate + the drill digest_ref field + 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build + 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg.
+
 ## 0.2.43 — 2026-12-04 (复盘 round-4：t90 宿主水位 bundle 路径接线 + 空循环 stage 跳过；纯 JS)
 
 Owner 2026-12-04 （「继续」）。2 个发现：
