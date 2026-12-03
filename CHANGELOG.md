@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.30 — 2026-12-03 (the drill-stability round 2: the visible empty-body drill note + the sidecar rows in the global index + the seq ambiguity parity; NEW scd binaries, GO-ONLY)
+
+Owner 2026-12-03 (the 1022a443 session's drill audit — c#2167 drilled 4x,
+the 186 legacy zero-seq sidecar rows):
+- **(1) the empty-body drill miss is now VISIBLE**: an evicted row whose
+  body left the durable window WITHOUT a digest (digest_ref none — the P0
+  structural rows stay out of the pre40 scope) used to drill back a SILENT
+  empty card — the model re-drilled the same row (the c#2167 4x loop). Now
+  the deref fallback returns an actionable note ("evicted body, no digest
+  — fall back to a plain re-ask / the knowledge-base face"). The deref
+  note moved to the LIVE return channel (the old Extra[drill_note]
+  channel was dead — the daemon serializes the DrillResolve note string,
+  not the row's Extra).
+- **(2) the model sidecar rows join the global content index**
+  (registerModelGlobal — the idempotent first-writer-wins merge on every
+  modelStoreFor access, new appends included). Pre-0.2.30 the sc_drill
+  sha16 face resolved main-shard rows ONLY: the sidecar's P0 model rows
+  (the persistModelTurns face) were reachable only by the least-precise
+  text-landmark fallback.
+- **(3) the seq branch gained the hash branch's ambiguity parity**:
+  multiple rows at the same seq (the legacy zero-seq sidecar class + the
+  pre-seqmax cross-reset collisions) — the main-shard match wins over a
+  sidecar match (the main seq counter is authoritative; a sidecar zero is
+  a legacy placeholder) + an "ambiguous seq (N rows… prefer sha16)" note
+  instead of a silent first-come service.
+GO-ONLY (drill.go + shardstore.go + drill tests) — the 4 scd binaries are
+NEW (rebuilt at 1854810); the shell JS is UNCHANGED (inherits 0.2.29:
+the evicted-sha16 field + the seqmax high-water + the card note fix; and
+0.2.28: the P0-switch retirement).
+
 ## 0.2.29 — 2026-12-03 (the drill-stability trio: the evict stubs cite sha16 anchors + the c#N counter survives store resets + the card note fix; NEW scd binaries)
 
 Owner 2026-12-03 ("drill 好像出问题" — the sc_drill c#2167 screenshot):
