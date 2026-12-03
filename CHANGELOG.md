@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.2.28 — 2026-12-03 (the P0-switch retirement: the 写前压 P0 gate + the sc_drill compact-ledger recall are unconditional; SHELL-ONLY, the 4 scd binaries are REUSED from 0.2.17)
+
+Owner 2026-12-03 switch audit ("还有那些开关基本没必要开关控制的"): the two
+safety-invariant switches are PINNED ON — a toggle that could disable either
+was a liability, not a knob:
+- **enableCompaction (the 写前压 P0 gate)**: the two
+  `if (!readBool(config.enableCompaction, true)) return` early-returns
+  (the compaction/start gate + the token-pressure gate) are removed — the
+  gate now ALWAYS runs (the P0 durable write is the recall-safety root).
+  The schema field + the client.js card row / state projection / boolField /
+  locale entries are gone. The phone row's `enableCompaction: false` is
+  IGNORED by 0.2.28 (the P0 gate flips ON on the phone — the point).
+- **enableCompactLedger (the sc_drill compact-ledger recall)**:
+  compactLedgerStage's `if (!readBool(config.enableCompactLedger, false))
+  return 0` guard + the schema field + locale are gone — the staging now
+  ALWAYS runs. This also fixes the schema/read default mismatch (schema
+  default true vs read fallback false — the "default ON" test failed on the
+  clean tree because of exactly this).
+- The dead live-ledger instruction face (enableLedger + ledgerGoal +
+  ledgerCheckpointEvery; off the card since 0.2.20, the branch never ran)
+  was removed from bundle.js in the same audit round.
+- The phone profile's 3 dead values (enableCompaction: false /
+  enableCompactLedger: true / enableLedger: false) were removed from
+  cordis.patch.yml.
+SHELL-ONLY (bundle.js + client.js + compaction-gate.test.js +
+card-smoke.test.js) — the Go daemon is UNCHANGED; the 4 scd binaries are
+REUSED from 0.2.17. The 9 main tarballs were published on the releases
+branch (the panel pkgs + scd binaries are unchanged, already there).
+The build-0.2.28.sh step-10 gate gained a switch-retirement check (no live
+`readBool(config.enableCompaction|enableCompactLedger|enableLedger)` in the
+shipped JS).
+
+## 0.2.27 — 2026-12-02 (FULL session isolation of the 3 dsh-go panels; SHELL-ONLY, the 4 scd binaries are REUSED from 0.2.17)
+
+The ctx panel's 召回 count was the last cross-session item (it counted
+sc-drill + 90-handoff recalls GLOBALLY from ledger-audit.jsonl). Now: the
+sc_drill audit marker gains the conversation key (ipc.js writeAuditMarker
+session param + the bundle.js sc_drill call site passes the ingest-scoped
+session) + the ctx panel's readRecallCount counts ONLY this conversation's
+recalls (normalizing the optional session- prefix; pre-stamp lines
+excluded). The panel pkgs bump: native 0.3.2→0.3.3 (the per-session today +
+the per-conversation recall), ledger 0.1.1→0.1.2 (the per-session compact
+sidecar). SHELL-ONLY (ipc.js + bundle.js + ctx.js) — the Go daemon is
+UNCHANGED.
+
 ## 0.2.26 — 2026-12-02 (the cache-keeper's escalating exponential backoff replaces the hard fail-latch; published on the releases branch)
 
 Owner 2026-12-02: investigation of why the session's prefix-cache hit rate
