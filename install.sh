@@ -142,26 +142,34 @@ PANEL_PKGS=""
 NDIR=""
 LDIR=""
 if [ "$VARIANT" = "dshgo" ]; then
-  PANEL_PKGS="dsh-supercompress-dshgo-native-0.3.0 dsh-supercompress-dshgo-ledger-0.1.0"
-  NDIR="dsh-supercompress-dshgo-native-0.3.0"
-  LDIR="dsh-supercompress-dshgo-ledger-0.1.0"
+  # 0.2.43 (the 复盘 round-3 fix): the panel halves used to be HARDCODED
+  # (the native 0.3.0, the ledger 0.1.0) — the releases-branch publishes
+  # track their own versions, so the phone install silently pinned STALE
+  # panel halves. Resolve the NEWEST version of each half from the SUMS
+  # (the same numeric sort the main version uses).
+  curl -fL -o SUMS "$BASE/SHA256SUMS?$TS"
+  NVER=$(grep -oE "native-[0-9]+\.[0-9]+(\.[0-9]+)*" SUMS | sed "s/^native-//" | sort -uV | tail -1)
+  LVER=$(grep -oE "ledger-[0-9]+\.[0-9]+(\.[0-9]+)*" SUMS | sed "s/^ledger-//" | sort -uV | tail -1)
+  [ -n "$NVER" ] && [ -n "$LVER" ] || { echo "the SUMS carries no panel-half row" >&2; exit 1; }
+  NDIR="dsh-supercompress-dshgo-native-$NVER"
+  LDIR="dsh-supercompress-dshgo-ledger-$LVER"
+  PANEL_PKGS="$NDIR $LDIR"
   for P in $PANEL_PKGS; do
-    echo "also fetching the panel half: $P"
+    echo "also fetching the panel half: $P (newest published)"
     curl -fL -o "$P.tar.gz" "$BASE/$P.tar.gz?$TS"
-    curl -fL -o SHA256SUMS "$BASE/SHA256SUMS?$TS"
     if command -v sha256sum >/dev/null 2>&1; then
-      grep " $P.tar.gz$" SHA256SUMS | sha256sum -c -
+      grep " $P.tar.gz$" SUMS | sha256sum -c -
     else
-      WANT=$(grep " $P.tar.gz$" SHA256SUMS | cut -d' ' -f1)
+      WANT=$(grep " $P.tar.gz$" SUMS | cut -d' ' -f1)
       GOT=$(shasum -a 256 "$P.tar.gz" | cut -d' ' -f1)
       [ "$WANT" = "$GOT" ] || { echo "CHECKSUM MISMATCH for $P.tar.gz" >&2; exit 1; }
       echo "$P.tar.gz: checksum ok"
     fi
-    rm -f SHA256SUMS
     tar --no-absolute-names -xzf "$P.tar.gz"
     rm -f "$P.tar.gz"
     echo "extracted the panel half: $(pwd)/$P"
   done
+  rm -f SUMS
 fi
 
 # ── registration ─────────────────────────────────────────────────────────────

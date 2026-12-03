@@ -230,14 +230,33 @@ const sumsUrl = BASE + "/SHA256SUMS?t=" + Date.now();
   // (filename, top-level dir) — the DSHGO variant ships TWO packages (the
   // dsh-go bridge only discovers BARE entry names; the native panel half is
   // the standalone bare-name package @stennyc/dsh-supercompress-dshgo).
+  // 0.2.43 (the 复盘 round-3 fix): the panel halves used to be HARDCODED
+  // (the native 0.3.2, the ledger 0.1.2) — the releases-branch publishes
+  // track their own versions (the native half is 0.3.4 now), so a phone
+  // install silently pinned the STALE panel behind the current main
+  // variant. Resolve the NEWEST version of each panel half from the SUMS
+  // the same way the main version resolves (the numeric sort over the
+  // published rows).
+  const newestOf = (prefix) => [...new Set(sums.map((l) => {
+    // the dotted-numeric version (the [0-9.]* form eats the .tar.gz dot —
+    // the 复盘 round-3 dry-run catch)
+    const m = l.match(new RegExp(prefix + "([0-9]+(?:\\.[0-9]+)*)"));
+    return m ? m[1] : null;
+  }).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
   const jobs = [["dsh-supercompress-" + version + "-" + VARIANT + "-" + TARGET + ".tar.gz", "dsh-supercompress-" + version]];
   if (VARIANT === "dshgo") {
     // two panel halves: the sc/ctx native half + the 账本 (ledger) half, each
-    // its own bare-name package so the ui.json plugins.seats toggle can address
-    // the 账本 panel alone (owner 2026-12-01 split). The registration loop below
-    // wires every job into the web profile.
-    jobs.push(["dsh-supercompress-dshgo-native-0.3.2.tar.gz", "dsh-supercompress-dshgo-native-0.3.2"]);
-    jobs.push(["dsh-supercompress-dshgo-ledger-0.1.2.tar.gz", "dsh-supercompress-dshgo-ledger-0.1.2"]);
+    // its own bare-name package so the ui.json plugins.seats toggle can
+    // address the 账本 panel alone (owner 2026-12-01 split). The
+    // registration loop below wires every job into the web profile.
+    const nativeV = newestOf("dsh-supercompress-dshgo-native-");
+    const ledgerV = newestOf("dsh-supercompress-dshgo-ledger-");
+    if (!nativeV || !ledgerV) {
+      console.error("the SUMS carries no panel-half row (the dshgo variant needs both the sc/ctx native half + the ledger half)");
+      process.exit(1);
+    }
+    jobs.push(["dsh-supercompress-dshgo-native-" + nativeV + ".tar.gz", "dsh-supercompress-dshgo-native-" + nativeV]);
+    jobs.push(["dsh-supercompress-dshgo-ledger-" + ledgerV + ".tar.gz", "dsh-supercompress-dshgo-ledger-" + ledgerV]);
   }
 
   for (const [file, dir] of jobs) {
