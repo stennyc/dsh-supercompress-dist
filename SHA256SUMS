@@ -384,3 +384,12 @@ ec988fe8840f5183c90a99694ec54976bcb9f6fdf702818ef1bcc94826a8d923  dsh-supercompr
 2327c811ddfd214e6d7d21f3ea171fe2f27029ea245de0b2528a489ff1b9df62  dsh-supercompress-0.2.40-rc1host-darwin-x64.tar.gz
 b01f95628935c15ee426e01eb026ce8c38c5fba0cd16076c44ffa7aa42329ad0  dsh-supercompress-0.2.40-rc1host-linux-arm64.tar.gz
 cc7ac1773601c7b7d6c9b45b6cdf9c44df89fc96056df1c682dceca2a42dab4b  dsh-supercompress-0.2.40-rc1host-linux-x64.tar.gz
+91035cc29d307f9fa9346e0f0ef0b8f4a953ae006e3bc2ae98615bbfe445eeca  dsh-supercompress-0.2.41-dshgo-linux-arm64.tar.gz
+326b99a56b3d405feef0ba3948347fc7376c68affb770c2736da75d34a13903b  dsh-supercompress-0.2.41-full-darwin-arm64.tar.gz
+526aa5d9d8623e644a619fd2dee893a81888e71d3cc76b3f8a33f62b6af95ce5  dsh-supercompress-0.2.41-full-darwin-x64.tar.gz
+b9e562b8b10fff00458725b5c87c0937191d1ad32601cef7e778f575cba46ce3  dsh-supercompress-0.2.41-full-linux-arm64.tar.gz
+c86e161efccbdfbd7f6f31dc8369cd0fcc98132f4b1559e608f75ee8dcf48cb5  dsh-supercompress-0.2.41-full-linux-x64.tar.gz
+c9dbbdef6aa8a305f92339638f92d44c73572e846bc0134c04e12ef432d0bf0b  dsh-supercompress-0.2.41-rc1host-darwin-arm64.tar.gz
+429c7bc5f8e90c33acd5c12e7a38b8cfd7e98ce1d43060a7e14620778998d27a  dsh-supercompress-0.2.41-rc1host-darwin-x64.tar.gz
+1e9595f3ddf2bf8b5dbf0b039ad2d957eabe0b0f664f592f18d553e4d2371d65  dsh-supercompress-0.2.41-rc1host-linux-arm64.tar.gz
+3aad7ddf519e396aca826c27486cbfdbdb22a9621269f16f66aee729ad9d24c9  dsh-supercompress-0.2.41-rc1host-linux-x64.tar.gz
