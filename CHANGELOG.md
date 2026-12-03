@@ -23,6 +23,27 @@ engine-core.js) — the 4 scd binaries are NEW (rebuilt at 4e0083a).
 Inherits 0.2.30 (the drill round-2) + 0.2.29 (the drill trio) + 0.2.28
 (the P0-switch retirement).
 
+**Owner completion (b5d46fa, republished 0.2.31):**
+- **(a) the P0 逐出 flow = the P1/P2 flow**: the ② digest face's filter was
+  STALE — it matched only the pre-0.2.10 `ready:head*` head80 marker, but Go
+  has stamped `ready:landmark` (the 砍中间 landmark) since 0.2.10: the face
+  silently never matched, so evicted P0 AND P1/P2 segments stayed on the
+  landmark stub (digest_ref never left "none" — the "P0 digest_ref 永远 none"
+  complaint). Now both prefixes match; the P0 eviction rides the SAME ②-face
+  LLM digest write-back as P1/P2 (evict → 砍中间 stub into the compact ledger
+  → LLM digest write-back → the rich digest rides the next compact).
+- **(b) the second live path**: the compaction-engine variant
+  (compaction.js `_p0Gate`, the host `summarize()` hook) still called the
+  legacy 1-arg distill — it now passes the host context window too (the
+  engine-core path was done in the first 0.2.31 leg).
+- **(c) the P1/P2 waterline check** (owner: "检查 P1/P2 是不是也按上下文窗口
+  水位，不要按宿主窗口"): CONFIRMED — the tier50 cool-window band is
+  P0Force=false, its waterline stays 0.5 × the data-plane cap (the 上下文
+  窗口水位, ≈ 25% of the host at the default 0.5 capacityRatio), untouched by
+  the host-window change. Pinned by TestDistill0231P1P2StaysCapWaterline.
+The scd binaries are UNCHANGED by the completion (Go source untouched —
+test-only + shell; the 4e0083a binaries carry the P0 host-window waterline).
+
 ## 0.2.30 — 2026-12-03 (the drill-stability round 2: the visible empty-body drill note + the sidecar rows in the global index + the seq ambiguity parity; NEW scd binaries, GO-ONLY)
 
 Owner 2026-12-03 (the 1022a443 session's drill audit — c#2167 drilled 4x,
