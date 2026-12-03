@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.45 — 2026-12-04 (复盘 round-6：R3 P0 逃生门目标线修回数据面标尺；Go 修复)
+
+Owner 2026-12-04 （「继续」）。0.2.34 卡片标尺改动把 R3 逃生门（端点持续劣化 + 宿主 t90 + P0 pending 存在时清 P0 pending 兜底）的**目标线也搬到了宿主标尺**（t90×宿主窗口）——但它的前提（guard）已要求数据面用量 > 0.9×cap，而数据面用量永远到不了 0.9×宿主窗口（宿主窗口比数据面 cap 大一个量级）→ 宿主信号路径下逃生门**永远 no-op**：P0 pending 积压无限增长（崩溃丢失界随它涨）。现恢复 0.2.32 双标尺设计：触发走宿主 t90（宿主真热的信号），目标走数据面 0.9×cap（逐出真正发生）。tier90 带的 no-op 目标保持不变（P0 保护姿态，有文档）。回归：TestDistillR3EscapeHostSignalTarget（0.2.44 树上失败，此处通过）。Go 修复，4 个 scd 新二进制（b26c02f）。Inherits 0.2.44: the conservative degraded-covers floors + 0.2.43: the t90 BUNDLE GAP + the empty-cycle stage skip + 0.2.42: the text-leg ambiguity parity + the route-d gate + the drill digest_ref field + 0.2.41: the recall key alignment + the stage reuse gate + the live digest_ref + 0.2.40: the closed build + 0.2.39: the ledger-awareness mandate + 0.2.38: the drill miss renders NO card + 0.2.37: the 8-probe lesson + 0.2.36: the sc_drill QUERY leg.
+
 ## 0.2.44 — 2026-12-04 (复盘 round-5：降级 covers 兜底方向修复 ×2；纯 JS)
 
 Owner 2026-12-04 （「继续」）。两个 covers 消费点都把「降级/外来守护进程回答里缺 missing 键」兜底到了**乐观方向**：
