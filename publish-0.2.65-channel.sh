@@ -10,8 +10,14 @@
 # + the scd 'rescue' command) — the data-level unlock for a host session
 # dead-locked by a poisoned empty tool-call id row. Each platform tarball
 # carries its freshly cross-compiled scd binary (CGO_ENABLED=0, pure Go),
-# NOT the reused 0.2.49-era one. The shell also carries the 0.2.63
-# image-slot gate (54b4dc2).
+# NOT the reused 0.2.49-era one. The shell carries the cumulative 0.2.65 set:
+# the 0.2.63 image-slot gate (54b4dc2) + the image-slot retirement pass
+# (f6d9e56) + THE AUTO-RESCUE SWEEP (6c5d1de, owner option B: the 0.2.64
+# manual rescue made PERIODIC — a background scd-daemon ticker auto-rescues
+# any IDLE+poisoned session so a stuck session self-heals without a manual
+# trigger; the shell arms it per session/created via the autoRescue knobs).
+# The scd binary now carries BOTH the 'rescue' + the 'sweep_config'/
+# 'rescue_sweep' commands.
 #
 # Build method: each platform tarball = the 0.2.55 base for that
 # platform (dist-only files + the variant's cordis.patch.yml) with the 0.2.65
@@ -167,7 +173,7 @@ cat SHA256SUMS.clean SHA256SUMS.0.2.65-rows > SHA256SUMS.final
 mv SHA256SUMS.final SHA256SUMS
 rm -f SHA256SUMS.clean SHA256SUMS.0.2.65-rows
 git add -A SHA256SUMS dsh-supercompress-0.2.65-*.tar.gz
-git commit -m "publish 0.2.65: the CUMULATIVE MERGE of the two parallel 0.2.64 lines (owner 2026-12-06): the image-slot retirement pass (「还有 pre40clean 打扫呢，也应该进行清图吧」: the 40% cleanup retires the oldest evictable-range image slots IN PLACE, the gate retires fine-grained first) + the rescue face (94427bf: the scd binary rebuilt with go/rescue.go — the data-level unlock for a poisoned-session deadlock; each platform carries its freshly cross-compiled scd, CGO_ENABLED=0, the first rebuild since 0.2.49); the stale 0.2.64 rows are dropped (their files were superseded by the same-named image-retirement 0.2.64 set); the 9th dshgo phone piece; shell otherwise the cumulative 0.2.65 set"
+git commit -m "publish 0.2.65: the CUMULATIVE MERGE of the two parallel 0.2.64 lines (owner 2026-12-06): the image-slot retirement pass (「还有 pre40clean 打扫呢，也应该进行清图吧」: the 40% cleanup retires the oldest evictable-range image slots IN PLACE, the gate retires fine-grained first) + the rescue face (94427bf: the scd binary rebuilt with go/rescue.go — the data-level unlock for a poisoned-session deadlock) + THE AUTO-RESCUE SWEEP (6c5d1de, owner option B: the 0.2.64 manual rescue made PERIODIC — a background scd-daemon ticker auto-rescues any IDLE+poisoned session so a stuck session self-heals without a manual trigger; the shell arms it per session/created via the autoRescue knobs; the scd now carries BOTH the 'rescue' + the 'sweep_config'/'rescue_sweep' commands). Each platform carries its freshly cross-compiled scd (CGO_ENABLED=0, the first rebuild since 0.2.49); the stale 0.2.64 rows are dropped (their files were superseded by the same-named image-retirement 0.2.64 set); the 9th dshgo phone piece; shell otherwise the cumulative 0.2.65 set"
 git push origin HEAD:releases
 echo "done: 0.2.65 is on the channel (releases; the releases-pub mirror branch was removed upstream — no mirror leg)"
 cd "$DIST"; git worktree remove "$W" --force 2>/dev/null; rm -rf "$W"
