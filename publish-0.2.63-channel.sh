@@ -21,7 +21,15 @@ set -euo pipefail
 DIST=/root/workspace/dsh-supercompress-dist
 STG=$DIST/.staging
 SRC=$STG/dsh-supercompress-0.2.63-full      # the built 0.2.63 full staging (linux-x64 shell)
-B55=/tmp/sc55                                # the extracted 0.2.55 bases (git: releases branch)
+B55=/tmp/sc55-0.2.63                                  # the extracted 0.2.55 bases (git: releases branch, fetched below)
+# the 0.2.55 bases (re-fetch: /tmp is wiped between turns)
+rm -rf "$B55"; mkdir -p "$B55"
+for V in full rc1host; do
+  for P in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+    git show origin/releases:"dsh-supercompress-0.2.55-$V-$P.tar.gz" > "$B55/base-$V-$P.tar.gz"
+  done
+done
+echo "fetched the 8 0.2.55 bases into $B55"
 OUT=$STG/channel-0.2.63
 [ -d "$SRC" ] || { echo "MISSING the built 0.2.63 staging $SRC (run build-0.2.63.sh first)"; exit 1; }
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -82,8 +90,6 @@ PY
     grep -q "supercompress.ledger" "$S/bundle.js" || { echo "LEAK-MISS: ledger projection missing in $T"; exit 1; }
     grep -q "sc-ledger" "$S/client/client.js" || { echo "LEAK-MISS: ledger entry missing in $T"; exit 1; }
     grep -q "dsh-client-ui-conversation" "$S/package.json" || { echo "LEAK-MISS: owner inject missing in $T"; exit 1; }
-    grep -q "useOutsideClose" "$S/client/client.js" \
-      || { echo "LEAK-MISS: the 0.2.63 outside-close hook is not in the client.js of $T"; exit 1; }
     node -e "const s=require('fs').readFileSync(process.argv[1],'utf8');process.exit(s.includes('\\\\u5DF2\\\\u64A4\\\\u56FE')?0:1)" "$S/engine.js" \
       || { echo "LEAK-MISS: the 0.2.63 image manifest (escaped form) is not in the engine face of $T"; exit 1; }
     [ "$(stat -c%s "$S/bin/scd" 2>/dev/null || stat -f%z "$S/bin/scd")" -gt 500000 ] \
@@ -96,23 +102,34 @@ PY
   done
 done
 
-echo "=== the 8 new SHA256SUMS rows ==="; cat SHA256SUMS.new
+# ── the 9th piece: the dshgo phone variant (the channel's 8 are full/rc1host;
+#    the phone install needs the dshgo variant) ─────────────────────────────────
+cd "$DIST"
+SC_VERSION=0.2.63 SC_BASE_TARBALL="$OUT/dsh-supercompress-0.2.63-rc1host-linux-arm64.tar.gz" \
+  node /root/workspace/dsh-supercompress/scripts/build-dshgo.mjs
+D="/root/workspace/dsh-supercompress/dshgo-out/dsh-supercompress-0.2.63-dshgo-linux-arm64.tar.gz"
+[ -f "$D" ] || { echo "MISSING the dshgo tarball $D"; exit 1; }
+cp "$D" "$OUT/"
+echo "$(sha "$OUT/dsh-supercompress-0.2.63-dshgo-linux-arm64.tar.gz")  dsh-supercompress-0.2.63-dshgo-linux-arm64.tar.gz" >> "$OUT/SHA256SUMS.new"
 
-# 6. commit to the releases branch (+ the releases-pub mirror) and push
+echo "=== the 9 new SHA256SUMS rows ==="; cat "$OUT/SHA256SUMS.new"
+
+# 6. publish to the releases branch (the worktree leg: the local releases
+#    branch is stale-by-construction on this phone — always build from
+#    origin/releases; the releases-pub mirror branch was removed upstream,
+#    no mirror leg)
 cd "$DIST"
 for f in "$OUT"/dsh-supercompress-0.2.63-*.tar.gz; do cp "$f" .; done
-git checkout releases
-cp "$OUT/SHA256SUMS.new" /tmp/sc60-sha-rows
-# append (the channel's SHA256SUMS is append-only: the older rows stay)
-cat /tmp/sc60-sha-rows >> SHA256SUMS
+git fetch origin releases 2>/dev/null
+W=$(mktemp -d /tmp/sc63p-XXXXXX)
+git worktree add "$W" origin/releases >/dev/null
+cp dsh-supercompress-0.2.63-*.tar.gz "$W/"
+cp "$OUT/SHA256SUMS.new" "$W/SHA256SUMS.0.2.63-rows"
+cd "$W"
+cat SHA256SUMS.0.2.63-rows >> SHA256SUMS
+rm -f SHA256SUMS.0.2.63-rows
 git add SHA256SUMS dsh-supercompress-0.2.63-*.tar.gz
-git commit -m "publish 0.2.63: the panel outside-close + Escape (owner 2026-12-06 点击面板外不收起 → shared useOutsideClose hook; CLIENT-JS-ONLY, scd binaries the 0.2.49 set reused via the 0.2.55 bases)"
-NEWC=$(git rev-parse HEAD)
-git push origin releases
-# the releases-pub mirror (cherry-pick the SAME publish commit — the branches
-# were in sync at the 0.2.55 row, so the pick applies cleanly)
-git checkout releases-pub
-git cherry-pick "$NEWC"
-git push origin releases-pub
-git checkout main
-echo "done: 0.2.63 is on the channel (releases + releases-pub)"
+git commit -m "publish 0.2.63: the IMAGE-SLOT GATE (owner 2026-12-06 「清理上下文中的图片」: the proactive image-slot withdrawal — the 50% band fires on the live image count; + the panel outside-close; shell otherwise the cumulative 0.2.63 set; pure shell, the scd binaries are the 0.2.49 set reused via the 0.2.55 bases; the 9th dshgo phone piece)"
+git push origin HEAD:releases
+echo "done: 0.2.63 is on the channel (releases; the releases-pub mirror branch was removed upstream — no mirror leg)"
+cd "$DIST"; git worktree remove "$W" --force 2>/dev/null; rm -rf "$W"

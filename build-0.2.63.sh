@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #!/usr/bin/env bash
-# build-0.2.63.sh — package the 0.2.63 dist: THE EVICT-SPAN IMAGE MANIFEST
-# (the 逐出腿 image blind spot fix, the remote b7612d0 merged into the
-# 0.2.56..0.2.59 panel line, owner 2026-12-06 "上游有新提交,请检查")
+# build-0.2.63.sh — package the 0.2.63 dist: THE IMAGE-SLOT GATE
+# (the 0.2.61 phone activation failure: external zod unresolvable from the
+# dshgo seat — owner 2026-12-06 "要呀" the 0.2.63 fix: bundle zod)
 #
 # THE CHANGE (b7612d0, pure shell — the scd binaries are REUSED from 0.2.59):
 #   The P1/P2 evict seam cleared the span's TEXT segments but the evicted
@@ -22,7 +22,7 @@ DIST=/root/workspace/dsh-supercompress-dist
 DEV=/root/workspace/dsh-supercompress/shell
 STG=$DIST/.staging
 V=dsh-supercompress-0.2.63
-BASE="$STG/dsh-supercompress-0.2.61-full-linux-x64.tar.gz"
+BASE="$STG/dsh-supercompress-0.2.59-full-linux-x64.tar.gz"
 [ -f "$BASE" ] || { echo "MISSING the 0.2.59 base tarball $BASE"; exit 1; }
 
 # the runtime shell closure (the 0.2.59 closure — the image manifest is in
@@ -36,7 +36,7 @@ summarize-ledger.js tagger.js tiering.js turn-persist.js"
 B="$STG/base-0.2.59"
 rm -rf "$B"; mkdir -p "$B"
 tar -xzf "$BASE" -C "$B"
-B="$B/dsh-supercompress-0.2.61"
+B="$B/dsh-supercompress-0.2.59"
 [ -f "$B/pick-daemon.js" ] || { echo "missing the 0.2.59 base dist-only files"; exit 1; }
 echo "base: the 0.2.59 dist-only files + the scd binary ($B)"
 
@@ -119,28 +119,22 @@ import json, sys
 sp, bp = sys.argv[1], sys.argv[2]
 d = json.load(open(bp))
 d["version"] = "0.2.63"; d["variant"] = "full"; d["engines_dsh"] = ">=0.2.2-rc.5"
-d["source"]["commit"] = "the 0.2.63 dev-tree HEAD (b12215f): THE EVICT-SPAN IMAGE MANIFEST (owner 2026-12-06 图片随产随撤: the remote b7612d0 merged into the 0.2.56..0.2.59 panel line). The P1/P2 evict seam cleared the span's TEXT segments but the evicted turns' image ATTACHMENT SLOTS lingered in the rolling context (the session-068d4e2e double 400 'Image count 6 exceeds limit 5 per request'). The backfill now replaces the shadowed span's slots with a one-line deduped MANIFEST (attachmentIds, first-seen order, 8-id cap + 共 N; the attachment store keeps them re-fetchable so the model learns what picture content the span held and how to recall it). 0-LLM, deterministic; fail-soft: no image slots in the span -> no line (the stub stays the 0.2.59 shape). The sc_drill guidance gains the matching one-line. Pure shell: the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59."
+d["source"]["commit"] = "the 0.2.63 dev-tree HEAD (54b4dc2): THE IMAGE-SLOT GATE (owner 2026-12-06 图片随产随撤: the remote b7612d0 merged into the 0.2.56..0.2.59 panel line). The P1/P2 evict seam cleared the span's TEXT segments but the evicted turns' image ATTACHMENT SLOTS lingered in the rolling context (the session-068d4e2e double 400 'Image count 6 exceeds limit 5 per request'). The backfill now replaces the shadowed span's slots with a one-line deduped MANIFEST (attachmentIds, first-seen order, 8-id cap + 共 N; the attachment store keeps them re-fetchable so the model learns what picture content the span held and how to recall it). 0-LLM, deterministic; fail-soft: no image slots in the span -> no line (the stub stays the 0.2.59 shape). The sc_drill guidance gains the matching one-line. Pure shell: the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59."
 d["source"]["dirty"] = False
-d["source"]["note"] = ("0.2.63 = THE EVICT-SPAN IMAGE MANIFEST (owner 2026-12-06, remote b7612d0 merged): the evicted span's image slots withdraw into a one-line deduped manifest (the 逐出腿 image blind spot — the session-068d4e2e double 400). SHELL-ONLY — the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59.")
+d["source"]["note"] = ("0.2.63 = THE IMAGE-SLOT GATE (owner 2026-12-06, remote b7612d0 merged): the evicted span's image slots withdraw into a one-line deduped manifest (the 逐出腿 image blind spot — the session-068d4e2e double 400). SHELL-ONLY — the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59.")
 dom = d.setdefault("dist_only_modifications", [])
-dom.append("0.2.63: THE EVICT-SPAN IMAGE MANIFEST (owner 2026-12-06 图片随产随撤: the sc 逐出腿 image blind spot, remote b7612d0 merged into the 0.2.56..0.2.59 panel line) — the evicted span's image attachment slots withdraw into a one-line deduped manifest in the P1/P2 evict stub (the backfill replaces the shadowed span's slots; attachmentIds deduped + first-seen order + 8-id cap + 共 N; the attachment store keeps them re-fetchable — the model learns what picture content the span held and how to recall it instead of the slots silently re-accumulating the image window). The sc_drill guidance gains the matching one-line. 0-LLM, deterministic; fail-soft: no image slots in the span -> no line (the stub stays the 0.2.59 shape). SHELL-ONLY — the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59.")
+dom.append("0.2.63: THE IMAGE-SLOT GATE (owner 2026-12-06 图片随产随撤: the sc 逐出腿 image blind spot, remote b7612d0 merged into the 0.2.56..0.2.59 panel line) — the evicted span's image attachment slots withdraw into a one-line deduped manifest in the P1/P2 evict stub (the backfill replaces the shadowed span's slots; attachmentIds deduped + first-seen order + 8-id cap + 共 N; the attachment store keeps them re-fetchable — the model learns what picture content the span held and how to recall it instead of the slots silently re-accumulating the image window). The sc_drill guidance gains the matching one-line. 0-LLM, deterministic; fail-soft: no image slots in the span -> no line (the stub stays the 0.2.59 shape). SHELL-ONLY — the Go daemon is UNCHANGED, the scd binaries are REUSED from 0.2.59.")
 json.dump(d, open(sp, "w"), indent=2); open(sp, "a").write("\n")
 print("FULL release.json: 0.2.63 provenance (the image manifest)")
 PY
 
-# ── 5.4. the zod staging step (0.2.62+, the obfuscate now BUNDLES zod ──
-#     (the 0.2.61 phone activation fix: the dshgo seat ESM chain never reaches
-#     the host node_modules, so the external-zod import broke the plugin import).
-#     Make zod resolvable at build time from the dev tree's shell/node_modules
-#     (b12215f devDep), copy it into the staging BEFORE the obfuscate, and
-#     drop the node_modules dir BEFORE the tarball ─ the inlined zod must
-#     not ship as a node_modules dir.
-mkdir -p "$S/node_modules"
-cp -r "$DEV/../node_modules/zod" "$S/node_modules/zod"
-echo "zod staged into $S/node_modules (the closed build inlines it)"
-
 # ── 5.5. the CLOSED BUILD (0.2.40+): bundle + engine minified IN PLACE ───────
+# 0.2.63: make zod resolvable at build time (the obfuscate now BUNDLES zod,
+# it is no longer external — esbuild resolves it from the staging root)
+mkdir -p "$S/node_modules"
+cp -r /root/workspace/dsh-supercompress/shell/node_modules/zod "$S/node_modules/"
 node "$DEV/../scripts/obfuscate.mjs" "$S"
+rm -rf "$S/node_modules"   # the build is done: zod is now INLINED, do not ship it
 grep -q "closed build" "$S/bundle.js" || { echo "MISSING the closed-build banner in the minified bundle.js"; exit 1; }
 [ ! -f "$S/preclean.js" ] || { echo "the inlined source modules must be deleted (the closed build)"; exit 1; }
 
@@ -149,6 +143,9 @@ grep -q "supercompress.sc" "$S/bundle.js" || { echo "LEAK-MISS: the sc projectio
 grep -q "supercompress.ledger" "$S/bundle.js" || { echo "LEAK-MISS: the ledger projection key is not in the minified bundle.js"; exit 1; }
 grep -q "sc-ledger" "$S/client/client.js" || { echo "LEAK-MISS: the ledger entry id is not in the client.js"; exit 1; }
 grep -q "useHostFace" "$S/client/client.js" || { echo "LEAK-MISS: the shared useHostFace hook is not in the client.js"; exit 1; }
+# 0.2.63: no external zod import survives (zod is inlined)
+grep -q 'from"zod"' "$S/bundle.js" && { echo "ZOD-LEAK: the external zod import survived the inline build"; exit 1; }
+echo "OK: no external zod import in the shipped bundle (inlined)"
 grep -q "dsh-client-ui-conversation" "$S/package.json" || { echo "LEAK-MISS: the owner inject is not in package.json"; exit 1; }
 # the 0.2.63 image manifest: esbuild's minify escapes non-ASCII to UPPER-case
 # \uXXXX (charset: ascii default) — grep the escaped form, not the literal
@@ -158,9 +155,6 @@ node -e "const s=require('fs').readFileSync(process.argv[1],'utf8');process.exit
 node -e "const s=require('fs').readFileSync(process.argv[1],'utf8');process.exit(s.includes('\\\\u5DF2\\\\u64A4\\\\u56FE')?0:1)" "$S/bundle.js" \
   || { echo "LEAK-MISS: the sc_drill 已撤图 guidance line (escaped form) is not in the minified bundle.js"; exit 1; }
 echo "OK: the carried faces + the 0.2.63 image manifest are in the shipped JS"
-
-# the inlined zod must not ship as a node_modules dir (drop the staging copy)
-rm -rf "$S/node_modules"
 
 # ── 7. package the FULL tarball (the top-level dir is the unified $V)
 ARCH="$STG/$V-full-linux-x64.tar.gz"
