@@ -112,6 +112,14 @@ PY
       echo "the $T scd binary lacks the rescue face (old/reused binary?)"
       exit 1
     fi
+    # the SWEEP face (0.2.66 point): the sweep_auto data-field name is in
+    # the sweep build ONLY (the 0.2.65-era rescue-only binary lacks it —
+    # the 0.2.66 first-publish foot-gun: it shipped the rescue-only binary
+    # under the "sweep set" claim).
+    if ! grep -a "sweep_auto" "$S/bin/scd" > /dev/null; then
+      echo "the $T scd binary lacks the SWEEP face (the rescue-only 0.2.65-era binary?)"
+      exit 1
+    fi
     # the 0.2.66 scd (the stripped -trimpath -ldflags "-s -w" build) is
     # ~3.2MB (per platform); the OLD reused 0.2.49-era one was 2.9MB —
     # 3MB separates the two cleanly.
@@ -161,10 +169,12 @@ out = []
 for l in lines:
     if l.count("  ") >= 1 and "  dsh-supercompress-" in l:
         h, name = l.split("  ", 1)
-        # drop the stale 0.2.64 rows (the files on the branch are the
-        # image-retirement set — their 8 rows no longer match)
-        if "  dsh-supercompress-0.2.64-" in l and os.path.exists(name) and hashlib.sha256(open(name, "rb").read()).hexdigest() != h:
-            print("dropping stale 0.2.64 row:", name)
+        # drop ANY stale row (its file was superseded by a re-publish under
+        # the same name — the 0.2.64/0.2.66 same-name re-publish foot-gun):
+        # a row whose on-branch file no longer matches its SHA is removed;
+        # the fresh rows are appended after.
+        if os.path.exists(name) and hashlib.sha256(open(name, "rb").read()).hexdigest() != h:
+            print("dropping stale row:", name)
             continue
     out.append(l)
 open("SHA256SUMS.clean", "w").write("\n".join(out) + "\n")
