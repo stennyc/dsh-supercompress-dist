@@ -18,10 +18,16 @@ Provenance (source commit, binary sha256s, dist-only modifications) is in
 | Linux ARM64 | `linux-arm64` | `bin/scd` (ELF, aarch64, static) |
 | macOS Intel | `darwin-x64` | `bin/scd` (Mach-O, x86_64) |
 | macOS Apple Silicon | `darwin-arm64` | `bin/scd` (Mach-O, arm64) |
+| **Windows x86-64** | `windows-x64` | `bin/scd.exe` (PE, x86-64, static — the **desktop lane** only, see below) |
 
-Windows is **not supported**: the Go daemon uses `syscall.Flock` /
-`LOCK_EX` (Unix-only file locking, the compact-ledger's write gate). A
-Windows build requires porting the locking layer.
+Windows **is supported by the desktop lane** (owner 2026-12-14): the
+cross-process lock layer is ported to windows in the source trunk
+(`go/lock_windows.go` — the kernel32 `LockFileEx` leg, lazily resolved,
+the same fail-open contract as the unix `Flock` leg; this dist's
+0.1.0-era "Windows is not supported" note pre-dates the port). The
+windows-x64 artifact ships as the **`-desktop` lane build only**
+(`dsh-supercompress-0.1.1-desktop-windows-x64.tar.gz`) — the
+`full` / `rc1host` channels (the pc / phone streams) remain unix-only.
 
 ## Requirements
 
@@ -73,6 +79,30 @@ phone host with an LLM provider does not hold.)
 The installers auto-detect the host generation (`dsh --version` → the rc
 generation < 5 ⇒ `rc1host`, else `full`); pass the variant explicitly to
 override (the phone proot where `dsh` is not on PATH: pass `rc1host`).
+
+## The DSH Desktop lane (0.1.1-desktop, owner 2026-12-14)
+
+The **DSH Desktop application host** (the `dsh-desktop` Electron app,
+0.2.2-rc.3 host generation — a third host generation beside the rc.1
+phone and the rc.5+ pc streams) gets its own lane build:
+
+| | the desktop lane |
+|---|---|
+| artifact | `dsh-supercompress-0.1.1-desktop-windows-x64.tar.gz` (windows-x64 only; `releases` branch) |
+| version marker | `0.1.1-desktop` — a **SEMVER PRERELEASE** (0.1.1-desktop < 0.1.1): a "pick highest release" install script keeps the bare releases for the other generations; the desktop artifact is chosen **by name** |
+| host gate | `engines.dsh >=0.2.2-rc.3 <0.3.0-0` in the package manifest |
+| hardenings | the silent windows spawn (`windowsHide` + the `.exe`-suffixed daemon name fallback: the row's `daemonPath: ./bin/scd` resolves to `bin/scd.exe`), and the **store-home auto-detect**: an empty patch-row `storePath` probes candidate homes (`$DSH_HOME/dsh-supercompress` first — the host's own home when injected — then `~/.dsh-supercompress`, the windows `%APPDATA%` app-data home, a last-resort dot-dir; first fully-writable wins — zero behavior change on a normal machine). A non-empty value is the owner pin (verbatim; the selected home rides into the daemon via `DASHSC_STORE` + `DASHSC_SWEEP_LOG`) |
+| provenance | built from `stennyc/dsh-supercompress` **`split/desktop`** via `node scripts/stage-desktop.mjs` (the closed-build obfuscation + the cross-built `bin/scd.exe` + the public manifest rewrite); the SHA256SUMS ledger line on the `releases` branch |
+
+Install (a DSH Desktop profile — the same manual flow as above, the
+desktop tarball): extract, add the extracted dir as a `file:` dependency
+in the desktop profile's `package.json` + the `dsh.profile.bundles`
+entry, restart the host. On a hardened host where the per-app sandbox
+denies the unsigned daemon the auto-detect candidates, pin the patch
+row's `storePath` to a writable root (the lane's `scripts/pin-store.mjs`
+does the BOM-free line surgery; **never** a PowerShell 5.1
+`Set-Content -Encoding utf8` — that encodes UTF-8 *with* BOM and a BOM
+in the host's JSON manifest takes the whole DSH Desktop down).
 
 ## Retired faces / retained data plane (why the recall code stays)
 
@@ -267,7 +297,9 @@ restating keys in the patch row (patch replaces whole config, no merge —
 the dsh-base contract). `daemonPath` / `storePath` stay patch-row fields —
 point `daemonPath` at `./bin/scd` inside the package if you move the install.
 Store root defaults to `~/.dsh-supercompress/session.jsonl` (per-user
-isolated).
+isolated). The **desktop lane** ships an empty `storePath` (the
+auto-detect probe chain; a machine pin is the owner's choice — see the
+desktop-lane section).
 
 ## Uninstall
 
