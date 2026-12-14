@@ -44,6 +44,31 @@ SHA_LINE="${2:-<source>/out/SHA256SUMS-desktop-windows-x64}"   # the staging fra
 [ -f "$TARBALL" ] || { echo "MISSING the desktop tarball $TARBALL (build it first: node scripts/stage-desktop.mjs)"; exit 1; }
 [ -f "$SHA_LINE" ] || { echo "MISSING the SHA256SUMS fragment $SHA_LINE (stage-desktop.mjs writes it)"; exit 1; }
 
+# THE BYTE-HYGIENE GATE (owner 2026-12-14「确保以后的分发版打包不再犯同样的
+# 错误」: the BOM incident class — a BOM'd manifest in the dist channel is a
+# boot-killer for every installer who extracts it). Extract the tarball and
+# refuse to publish if any text file carries a BOM or a .json fails to parse.
+# (node is the only dependency: the guard is a node one-liner, no jq.)
+TMPX="$(mktemp -d)"
+trap 'rm -rf "$TMPX"' EXIT
+tar -xzf "$TARBALL" -C "$TMPX"
+node -e '
+  const fs = require("node:fs"), path = require("node:path");
+  const bad = [];
+  (function walk(d) {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) { walk(p); continue; }
+      if (!/\.(js|mjs|json|yml|yaml|md|svg)$/.test(f)) continue;
+      const b = fs.readFileSync(p);
+      if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) bad.push("BOM: " + p);
+      else if (f.endsWith(".json")) { try { JSON.parse(b.toString("utf8")); } catch (e) { bad.push("JSON parse: " + p); } }
+    }
+  })("$TMPX");
+  if (bad.length) { console.error("BYTE-HYGIENE GATE (dist) — refuse to publish:\n  " + bad.join("\n  ")); process.exit(1); }
+  console.log("dist byte-hygiene gate: the tarball content is BOM-free + JSON parse-clean");
+' "$TMPX" || exit 1
+
 cd "$DIST"
 git fetch origin releases --depth 1
 git checkout -B desktop-pub FETCH_HEAD
